@@ -23,24 +23,30 @@ def _get(url, headers=None):
     return r.json()
 
 
-def fetch_posts(topic, github_token=None, stackexchange_key=None):
+def fetch_posts(topic, github_token=None, stackexchange_key=None, forums=True, per_source=POSTS_PER_SOURCE):
     """All sources in parallel. A source that fails is reported in `failed`, not silently dropped."""
     gh_headers = {"Authorization": f"Bearer {github_token}"} if github_token else None
     jobs = {
         "Hacker News": lambda: parse_hn(_get(hn_url(topic))),
         "GitHub": lambda: parse_github(_get(github_url(topic), gh_headers)),
         "Stack Overflow": lambda: parse_stackexchange(_get(stackexchange_url(topic, stackexchange_key))),
-        **{h: (lambda h=h: parse_discourse(_get(discourse_url(h, topic)), h)) for h in DISCOURSE_HOSTS},
+        **({h: (lambda h=h: parse_discourse(_get(discourse_url(h, topic)), h)) for h in DISCOURSE_HOSTS} if forums else {}),
     }
     posts, failed = [], []
     with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
         futures = {name: pool.submit(job) for name, job in jobs.items()}
         for name, fut in futures.items():
             try:
-                posts += [p for p in fut.result() if len(p["text"]) > 40][:POSTS_PER_SOURCE]
+                posts += [p for p in fut.result() if len(p["text"]) > 40][:per_source]
             except Exception as e:
                 failed.append(f"{name}: {e.__class__.__name__}")
     return posts, failed
+
+
+def cap_per_source(posts, n=POSTS_PER_SOURCE):
+    """First n posts from each source, so the AI prompt stays small."""
+    seen = {}
+    return [p for p in posts if seen.setdefault(p["source"], 0) < n and not seen.update({p["source"]: seen[p["source"]] + 1})]
 
 
 def read_posts(topic, posts, asi_key):

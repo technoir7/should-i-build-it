@@ -47,9 +47,10 @@ if __name__ == "__main__":
     address = ensure_agent(TESTER_NAME)
     deploy(address, {"agent.py": tester_code(target, text)})
     lines = []
-    for _ in range(15):
+    for _ in range(20):
         time.sleep(6)
-        lines = latest_logs(address)
+        logs = latest_logs(address)  # Newest first, and they include earlier runs:
+        lines = logs[:next((i for i, l in enumerate(logs) if "SENT" in l), 0)]  # keep only this run's.
         if any("REPLY" in l for l in lines):
             break
     print("\n".join(l for l in lines if any(k in l for k in ("SENT", "ACK", "REPLY", "rror"))) or "\n".join(lines))

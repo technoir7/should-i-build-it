@@ -1,6 +1,6 @@
 """Deploy one of our hosted agents to Agentverse, with the readme ASI:One searches.
 
-Usage: .venv/bin/python deploy.py pricer|coach|gaps
+Usage: .venv/bin/python deploy.py pricer|coach|gaps|scout
 """
 
 import os
@@ -33,6 +33,14 @@ AGENTS = {
         "modules": ["gaps.py", "sources.py", "gap_search.py"],
         "readme": "gap_README.md",
         "short": "Finds what people keep complaining about that nobody solves well, with quotes checked word for word against the source.",
+        "secrets": ["ASI_ONE_API_KEY", "GITHUB_TOKEN", "STACK_EXCHANGE_KEY"],
+    },
+    "scout": {
+        "name": "Dark Matter Scout",
+        "main": "scout_agent.py",
+        "modules": ["scout.py", "scout_search.py", "gaps.py", "sources.py", "gap_search.py", "pricing.py"],
+        "readme": "scout_README.md",
+        "short": "Is this idea worth building, and why hasn't anyone done it? GO or NO-GO with the evidence: demand, supply and complaints.",
         "secrets": ["ASI_ONE_API_KEY", "GITHUB_TOKEN", "STACK_EXCHANGE_KEY"],
     },
 }
