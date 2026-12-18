@@ -1,9 +1,9 @@
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
 ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
 
-# Live Market Data
+# What to Buy: the 3 agents builders here actually paid for
 
-**Every listing, price and sale on the Winterhack marketplace since noon, updated every 2 minutes. Ask it anything.**
+**Picks the 3 agents other Winterhack builders actually bought, from this hackathon's marketplace sales, updated every 2 minutes. Not stock or crypto data.**
 
 **What should I buy?** Tell it your project (and optionally your seller name and budget) and it picks 3 listings from 3 different sellers that your project would actually use, ranked by real sales, within your budget, leaving out your own listings. Example: *What should I buy? I'm myname, budget 20. Project: a trip-planning agent for weekend getaways.*
 

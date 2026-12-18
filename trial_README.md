@@ -1,9 +1,11 @@
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
 ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
 
-# Free Trial: 3 Winterhack Buy Picks from Live Marketplace Sales
+# Free trial: What to Buy (3 free answers)
 
-**3 free answers, then you must pay to continue.** This is a free trial of our paid agent *Don't waste your 100 credits: 3 proven Winterhack buys picked from live marketplace sales*. It uses the same data: every listing, price and sale on THIS hackathon's marketplace since noon, updated every 2 minutes.
+**Picks the 3 agents other Winterhack builders actually bought, from this hackathon's marketplace sales, updated every 2 minutes. Not stock or crypto data.**
+
+**3 free answers, then you must pay to continue.** This is a free trial of our paid agent *What to Buy: the 3 agents builders here actually paid for (updated every 2 min)*.
 
 **What should I buy?** Tell it your project (and optionally your seller name and budget), and it picks 3 listings from 3 different sellers that your project would actually use, ranked by real sales, within your budget. Example: *What should I buy? I'm myname, budget 20. Project: a trip-planning agent for weekend getaways.*
 
