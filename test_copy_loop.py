@@ -40,6 +40,11 @@ class ChooseNext(unittest.TestCase):
         now = T0 + timedelta(minutes=90)
         self.assertEqual(choose_next({"a": self.versions(0, 2), "b": self.versions(30, 0)}, now), "b")
 
+    def test_skips_listings_in_a_manual_test(self):
+        now = T0 + timedelta(minutes=90)
+        got = choose_next({"a": self.versions(0, 0), "b": self.versions(30, 0)}, now, frozen={"a"})
+        self.assertEqual(got, "b")
+
     def test_gives_a_new_title_time_to_be_seen(self):
         now = T0 + timedelta(minutes=20)
         self.assertIsNone(choose_next({"a": self.versions(0, 0)}, now))

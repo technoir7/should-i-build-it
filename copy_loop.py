@@ -20,6 +20,8 @@ BUYER_QUERIES = ["price", "pricing", "what to charge", "should I build", "idea",
                  "demand", "competitor", "reprice", "startup", "complaints", "customer", "launch"]
 # A title gets this long on the shelf before we judge it: about 10 market-wide sales at today's pace.
 MIN_LIVE = timedelta(minutes=30)
+# Listings in an A/B test Aaron runs by hand; the loop must not touch their titles.
+FROZEN = {"f12dab21-864b-47f5-a547-d1e621dff667"}
 FILLER = {"agent", "agents", "your", "with", "from", "that", "this", "the", "and", "for", "any", "free", "you", "what",
           "into", "skill", "tool", "tools", "get", "it", "a", "an", "of", "to", "in", "on", "by", "or", "is"}
 
@@ -41,10 +43,10 @@ def title_versions(snapshots, listing_id):
     return versions
 
 
-def choose_next(versions_by_listing, now):
+def choose_next(versions_by_listing, now, frozen=FROZEN):
     """The listing whose current title has been live longest (and long enough) without a sale, or None."""
     stale = [(v[-1]["since"], lid) for lid, v in versions_by_listing.items()
-             if v and v[-1]["sales"] == 0 and now - v[-1]["since"] >= MIN_LIVE]
+             if lid not in frozen and v and v[-1]["sales"] == 0 and now - v[-1]["since"] >= MIN_LIVE]
     return min(stale)[1] if stale else None
 
 
