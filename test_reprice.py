@@ -1,0 +1,63 @@
+import unittest
+from datetime import timedelta
+
+from reprice import MIN_STEP, decide
+from test_pricing import NOW, listing
+
+
+def ours(price, buyers=0, i="mine"):
+    return {**listing("Our agent", price=price, buyers=buyers), "id": i}
+
+
+# A market where 3 in 4 paid agent sales went for 8 or less, with plenty of sales: the model says 8.
+MARKET = ([{**listing(f"c{i}", p, 1), "id": f"c{i}"} for i, p in enumerate([0, 1, 2, 3] * 5)]
+          + [{**listing(f"p{i}", p, 3), "id": f"p{i}"} for i, p in enumerate([3, 4, 5, 6, 8, 8, 8, 10, 15, 20])])
+
+
+class Decide(unittest.TestCase):
+    def setUp(self):
+        self.args = dict(now=NOW, pending=False, last=None)
+
+    def test_changes_when_far_off_on_enough_data(self):
+        d = decide(ours(3), MARKET + [ours(3)], **self.args)
+        self.assertEqual((d["action"], d["old"]), ("change", 3))
+        self.assertGreaterEqual(abs(d["new"] - 3), MIN_STEP)
+
+    def test_holds_when_close(self):
+        rec = decide(ours(3), MARKET + [ours(3)], **self.args)["new"]
+        d = decide(ours(rec - 1), MARKET + [ours(rec - 1)], **self.args)
+        self.assertEqual(d["action"], "hold")
+        self.assertIn("step", d["reason"])
+
+    def test_never_while_a_buyer_is_waiting(self):
+        d = decide(ours(3), MARKET + [ours(3)], NOW, pending=True, last=None)
+        self.assertEqual(d["action"], "hold")
+        self.assertIn("pending", d["reason"])
+
+    def test_at_most_once_per_20_minutes(self):
+        last = {"ts": (NOW - timedelta(minutes=15)).isoformat(), "sales_seen": 0}
+        d = decide(ours(3), MARKET + [ours(3)], NOW, pending=False, last=last)
+        self.assertEqual(d["action"], "hold")
+        self.assertIn("20 min", d["reason"])
+
+    def test_needs_new_sales_since_last_change(self):
+        first = decide(ours(3), MARKET + [ours(3)], **self.args)
+        last = {"ts": (NOW - timedelta(minutes=30)).isoformat(), "sales_seen": first["sales_seen"]}
+        d = decide(ours(3), MARKET + [ours(3)], NOW, pending=False, last=last)
+        self.assertEqual(d["action"], "hold")
+        self.assertIn("no new sales", d["reason"])
+
+    def test_never_on_low_confidence(self):
+        few = [{**listing("a", 2, 1), "id": "a"}, {**listing("b", 9, 1), "id": "b"}]
+        d = decide(ours(30), few + [ours(30)], **self.args)
+        self.assertEqual(d["action"], "hold")
+        self.assertIn("confidence", d["reason"])
+
+    def test_every_decision_says_what_it_rests_on(self):
+        d = decide(ours(3), MARKET + [ours(3)], **self.args)
+        for k in ("listing_id", "old", "new", "confidence", "sales_seen", "reason"):
+            self.assertIn(k, d)
+
+
+if __name__ == "__main__":
+    unittest.main()

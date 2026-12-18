@@ -30,7 +30,7 @@ from market import record
 from market_chat import HELP, UA, is_help, reply_for
 from market_seed import SEED
 from payments import TESTNET_REST, to_atestfet, verify_transfer
-from trial import PER_ANSWER_FET, paywall, step, trial_key
+from trial import PAYWALL, PER_ANSWER_FET, paywall, step, trial_key
 
 CATALOG_URL = "https://hackathons.crewbasecollective.com/api/marketplace/catalog?type=&search="
 POLL_S = 120.0
@@ -78,7 +78,7 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
         waiting = ctx.storage.get("pay_wait") or {}
         waiting[ref] = {"key": key, "question": text}
         ctx.storage.set("pay_wait", waiting)
-        await say(ctx, sender, paywall())
+        await say(ctx, sender, paywall(history(ctx)["listings"][PAYWALL["id"]]["price"]))
         await ctx.send(sender, RequestPayment(
             accepted_funds=[Funds(amount=PER_ANSWER_FET, currency="FET", payment_method="fet_direct")],
             recipient=str(agent.wallet.address()), deadline_seconds=600, reference=ref,

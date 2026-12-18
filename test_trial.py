@@ -28,8 +28,8 @@ class Step(unittest.TestCase):
 
 
 class Wording(unittest.TestCase):
-    def test_paywall_names_listing_price_and_link_from_one_setting(self):
-        text = paywall({"listing": "Pro Picks", "url": "https://x.example/m", "credits": 15})
+    def test_paywall_names_listing_live_price_and_link(self):
+        text = paywall(15, {"listing": "Pro Picks", "url": "https://x.example/m"})
         self.assertTrue(text.startswith("Your free trial has ended."))
         for part in ("Pro Picks", "15 credits", "https://x.example/m", "FET", "testnet"):
             self.assertIn(part, text)

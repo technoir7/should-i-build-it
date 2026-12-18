@@ -26,16 +26,16 @@ def step(state, key):
 
 # The one place to change what the trial sells and for how much (Aaron is still deciding price and structure).
 PAYWALL = {
+    "id": "f12dab21-864b-47f5-a547-d1e621dff667",  # its live price is read from the catalog, which we reprice
     "listing": "Don't waste your 100 credits: 3 proven Winterhack buys picked from live marketplace sales",
     "url": "https://hackathons.crewbasecollective.com/marketplace",
-    "credits": 8,
 }
 
 
-def paywall(paywall=PAYWALL, fet=PER_ANSWER_FET):
+def paywall(credits, paywall=PAYWALL, fet=PER_ANSWER_FET):
     return (
         "Your free trial has ended.\n\nTwo ways to keep going:\n"
-        f"1. **Buy the full agent** on the marketplace: **{paywall['listing']}**, {paywall['credits']} credits "
+        f"1. **Buy the full agent** on the marketplace: **{paywall['listing']}**, {credits} credits "
         f"({paywall['url']}). The purchase gives you the full agent's link, with unlimited answers.\n"
         f"2. **Pay per answer:** {fet} FET each (Fetch.ai Dorado testnet, no real money). I've just sent a payment "
         "request over the Fetch.ai payment protocol; pay it and I'll answer the question you just asked. Agents can pay automatically."
