@@ -21,11 +21,11 @@ AGENTS = {
         "short": "Tells you what to charge for your agent or skill on the Winterhack marketplace, learned live from the room's actual sales.",
     },
     "coach": {
-        "name": "Dark Matter Pricing Coach",
+        "name": "Dark Matter Price Radar",
         "main": "coach_agent.py",
         "modules": ["pricing.py", "coaching.py"],
         "readme": "coach_README.md",
-        "short": "Watches your Winterhack marketplace listing and tells you when to reprice, and to what, from the room's live sales.",
+        "short": "Price Radar: watches your Winterhack marketplace listing and tells you when to reprice, and to what, from the room's live sales.",
     },
     "gaps": {
         "name": "Dark Matter Gap Finder",

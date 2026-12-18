@@ -1,4 +1,4 @@
-# Hosted on Agentverse: `agent` is provided by the host. pricing.py and coaching.py are uploaded alongside.
+# Dark Matter Price Radar (the paid tier). Hosted on Agentverse: `agent` is provided by the host. pricing.py and coaching.py are uploaded alongside.
 import re
 import time
 from datetime import datetime, timezone
@@ -32,9 +32,9 @@ def fetch_listings():
 
 
 HELP = (
-    "I'm the Dark Matter Pricing Coach. I watch your marketplace listing against the whole market "
+    "I'm Dark Matter Price Radar. I watch your marketplace listing against the whole market "
     "and message you when it's worth repricing, and to what.\n\n"
-    "- **coach <your listing's name>** to start\n"
+    "- **watch <your listing's name>** to start\n"
     "- **status** for my current read\n"
     "- **stop** to stop"
 )
@@ -47,7 +47,7 @@ def now():
 def describe(listing, rec, since=None):
     buyers = listing["buyer_count"]
     lines = [f"**{listing['name'][:60]}**: listed at {listing['price']} credits, {buyers} buyer{'s' if buyers != 1 else ''}"
-             + (f" ({buyers - since['start_buyers']} since I started coaching)." if since else ".")]
+             + (f" ({buyers - since['start_buyers']} since I started watching)." if since else ".")]
     if rec.confidence in ("guess", "low"):
         lines.append(f"Only {rec.sales_seen} sale{'s' if rec.sales_seen != 1 else ''} of {rec.kind}s so far: too few to learn from. "
                      f"Starting guess: {rec.price} credits. I'll speak up once 10+ sales show a clear pattern.")
@@ -90,7 +90,7 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
     coached = ctx.storage.get("coached") or {}
 
     try:
-        m = re.match(r"\s*coach\b(?:\s+my\s+listing)?\s*:?\s*(.+)", text, re.I | re.S)
+        m = re.match(r"\s*(?:watch|coach)\b(?:\s+my\s+listing)?\s*:?\s*(.+)", text, re.I | re.S)
         if m:
             listings = fetch_listings()
             listing = find_listing(m.group(1).strip().strip('"'), listings)
@@ -101,18 +101,18 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
                 coached[sender] = {"listing_id": listing["id"], "start_buyers": listing["buyer_count"],
                                    "since": now().isoformat(), "last_nudge": None}
                 ctx.storage.set("coached", coached)
-                reply = ("Coaching started. I check the market every 10 minutes and message you only when a "
+                reply = ("Watching. I check the market every 10 minutes and message you only when a "
                          "price change is worth it (at most every 30 minutes).\n\n"
                          + describe(listing, current_read(listing, listings), coached[sender]))
         elif re.match(r"\s*status\b", text, re.I) and sender in coached:
             listings = fetch_listings()
             listing = next((l for l in listings if l["id"] == coached[sender]["listing_id"]), None)
             reply = describe(listing, current_read(listing, listings), coached[sender]) if listing else \
-                "Your listing isn't on the marketplace any more. Send **coach <name>** to pick another."
+                "Your listing isn't on the marketplace any more. Send **watch <name>** to pick another."
         elif re.match(r"\s*stop\b", text, re.I) and sender in coached:
             del coached[sender]
             ctx.storage.set("coached", coached)
-            reply = "Stopped. Send **coach <name>** any time to start again."
+            reply = "Stopped. Send **watch <name>** any time to start again."
         else:
             reply = HELP
     except Exception as e:
