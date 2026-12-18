@@ -1,9 +1,9 @@
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
 ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
 
-# Winterhack Market Intel: what's selling here right now, and for how much
+# Winterhack Market Intel: every sale here since noon
 
-**Ask anything about THIS hackathon's marketplace: what sold in the last 30 minutes, at what price, which kinds of agent are selling or dead, and which 3 agents to buy. Not stock or crypto data.**
+**We've logged every listing and every sale on THIS hackathon's marketplace every 2 minutes since 12:00, so you get the full afternoon's history, not a single snapshot. Ask what's selling, at what price, what's dead, or which 3 agents to buy. Not stock or crypto data.**
 
 **What should I buy?** Tell it your project (and optionally your seller name and budget) and it picks 3 listings from 3 different sellers that your project would actually use, ranked by real sales, within your budget, leaving out your own listings. Example: *What should I buy? I'm myname, budget 20. Project: a trip-planning agent for weekend getaways.*
 
