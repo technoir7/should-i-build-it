@@ -79,6 +79,11 @@ class Rank(unittest.TestCase):
                  self.finding("split invoice pdfs", "I would pay for a tool that does this")]
         self.assertEqual(rank(found, NOW)[0]["need"], "split invoice pdfs")
 
+    def test_ai_saying_pays_without_the_words_counts_for_nothing(self):
+        f = {**self.finding("download invoice", "Couldn't download the invoice."), "pays": True}
+        g = rank([f], NOW)[0]
+        self.assertEqual((g["strength"], g["pays"]), (0, 0))
+
     def test_recent_beats_old(self):
         found = [self.finding("track mileage", "a", "2019-01-01T00:00:00Z"),
                  self.finding("split invoice pdfs", "b", "2026-12-10T00:00:00Z")]

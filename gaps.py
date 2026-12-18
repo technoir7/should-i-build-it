@@ -98,14 +98,15 @@ def rank(findings, now, top=5):
     ranked = []
     for g in groups:
         fs = g["findings"]
-        strength = max(max(signal(f["quote"]), 3 if f["pays"] is True else 0) for f in fs)
+        # Strength comes from the checked quote's own words, not the AI's unverifiable "pays" flag.
+        strength = max(signal(f["quote"]) for f in fs)
         recency = sum(0.5 ** (_age_days(f["created_at"], now) / HALF_LIFE_DAYS) for f in fs) / len(fs)
         ranked.append({
             "need": g["need"],
             "count": len(fs),
             "strength": strength,
             "score": round(len(fs) * (1 + strength) * recency, 2),
-            "pays": sum(1 for f in fs if f["pays"] is True),
+            "pays": sum(1 for f in fs if signal(f["quote"]) == 3),
             "evidence": sorted(fs, key=lambda f: signal(f["quote"]), reverse=True)[:3],
         })
     return sorted(ranked, key=lambda g: g["score"], reverse=True)[:top]
