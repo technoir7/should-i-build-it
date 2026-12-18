@@ -19,15 +19,29 @@ from uagents_core.contrib.protocols.chat import (
     TextContent,
     chat_protocol_spec,
 )
+from uagents_core.contrib.protocols.payment import (
+    CancelPayment,
+    CommitPayment,
+    CompletePayment,
+    Funds,
+    RejectPayment,
+    RequestPayment,
+    payment_protocol_spec,
+)
+import requests
 
 from bought import (AGENT_TESTER, REDACTOR, SITEDOCTOR, parse_redacted, parse_sitedoctor, parse_tester_report,
                     redact_request, sitedoctor_request, tester_request)
+from payments import FRONT_DESK, SCOUT_PRICE_FET, TESTNET_REST, split_ref, tag_ref, to_atestfet, verify_transfer
 from scout_search import scout
 
 # Past this, answer without waiting for the Redactor (and say so) rather than leave the asker hanging.
 REDACT_WAIT_S = 20
-# Storage keys: "pending" (redaction tag -> {user, result, at, follow_ups}),
-# "tests" (rival agent address -> waiting users), "audits" (rival repo -> waiting users).
+# Storage keys: "pending" (redaction tag -> {to, result, at, follow_ups}),
+# "tests" (rival agent address -> waiting askers), "audits" (rival repo -> waiting askers),
+# "paid_wait" (ref -> question a partner hasn't paid for yet), "used_txs" (payments already spent).
+# An asker ("to") is {"user": address, "ref": str|None}: partner agents tag requests with a ref so
+# every reply, follow-ups included, finds its way back to the person they asked for.
 
 
 def load(ctx, key):
@@ -73,9 +87,13 @@ def format_reply(r, quotes, follow_ups):
     return "\n".join(lines)
 
 
-async def say(ctx, to, text):
-    await ctx.send(to, ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(),
-                                   content=[TextContent(type="text", text=text)]))
+async def say(ctx, address, text):
+    await ctx.send(address, ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(),
+                                        content=[TextContent(type="text", text=text)]))
+
+
+async def say_to(ctx, to, text):
+    await say(ctx, to["user"], tag_ref(to["ref"], text) if to.get("ref") else text)
 
 
 async def finish(ctx, tag, cleaned):
@@ -92,7 +110,7 @@ async def finish(ctx, tag, cleaned):
     if raw:
         text += ("\n\nQuotes cleaned of personal data by " + credit(REDACTOR) + "." if quotes is cleaned else
                  "\n\n" + credit(REDACTOR) + " didn't answer in time, so quotes are shown as publicly posted.")
-    await say(ctx, p["user"], text)
+    await say_to(ctx, p["to"], text)
 
 
 async def on_helper_reply(ctx, sender, text):
@@ -109,8 +127,8 @@ async def on_helper_reply(ctx, sender, text):
                        f"answered in {rep['seconds']:.1f} s" if rep["seconds"] is not None else "answered")
             users = tests.pop(rep["target"])
             ctx.storage.set("tests", tests)
-            for user in users:
-                await say(ctx, user, f"**Rival agent check** by {credit(AGENT_TESTER)}: the top rival agent {outcome}.")
+            for to in users:
+                await say_to(ctx, to, f"**Rival agent check** by {credit(AGENT_TESTER)}: the top rival agent {outcome}.")
     elif sender == SITEDOCTOR["address"]:
         rep = parse_sitedoctor(text)
         audits = load(ctx, "audits")
@@ -118,8 +136,8 @@ async def on_helper_reply(ctx, sender, text):
             verdict = "weak, room to do it better" if rep["score"] < 60 else "solid"
             users = audits.pop(rep["repo"])
             ctx.storage.set("audits", audits)
-            for user in users:
-                await say(ctx, user, f"**Rival repo check** by {credit(SITEDOCTOR)}: {rep['repo']} scores "
+            for to in users:
+                await say_to(ctx, to, f"**Rival repo check** by {credit(SITEDOCTOR)}: {rep['repo']} scores "
                                      f"{rep['score']}/100 for launch readiness ({verdict}).")
 
 
@@ -133,16 +151,31 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
     if sender in (REDACTOR["address"], AGENT_TESTER["address"], SITEDOCTOR["address"]):
         await on_helper_reply(ctx, sender, text)
         return
+    if sender == FRONT_DESK:
+        # A partner agent: it pays per verdict, over the payment protocol, before we do the work.
+        ref, question = split_ref(text)
+        waiting = load(ctx, "paid_wait")
+        waiting[ref] = {"question": question, "at": time.time()}
+        ctx.storage.set("paid_wait", waiting)
+        await ctx.send(sender, RequestPayment(
+            accepted_funds=[Funds(amount=SCOUT_PRICE_FET, currency="FET", payment_method="fet_direct")],
+            recipient=str(agent.wallet.address()), deadline_seconds=120, reference=ref,
+            description="Dark Matter Scout verdict (Fetch.ai testnet)"))
+        return
     if len(text) < 3:
         await say(ctx, sender, HELP)
         return
+    await answer(ctx, {"user": sender, "ref": None}, text)
+
+
+async def answer(ctx, to, text):
     try:
         memo = load(ctx, "memo")
         r = scout(text, os.environ["ASI_ONE_API_KEY"], os.environ.get("GITHUB_TOKEN"), os.environ.get("STACK_EXCHANGE_KEY"), memo)
         ctx.storage.set("memo", memo)
     except Exception as e:
         ctx.logger.error(f"scout failed: {e!r}")
-        await say(ctx, sender, "Sorry, the research failed just now. Please try again in a minute.")
+        await say_to(ctx, to, "Sorry, the research failed just now. Please try again in a minute.")
         return
     ctx.logger.info(f"scout topic={r['topic']!r} verdict={r['verdict']['call']} {r['verdict']['why']}")
     p = r["price"]
@@ -151,26 +184,62 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
     follow_ups = []
     if r["rival_agent"]:
         tests = load(ctx, "tests")
-        tests.setdefault(r["rival_agent"]["address"], []).append(sender)
+        tests.setdefault(r["rival_agent"]["address"], []).append(to)
         ctx.storage.set("tests", tests)
         await say(ctx, AGENT_TESTER["address"], tester_request(r["rival_agent"]["address"], r["topic"]))
         follow_ups.append(f"{credit(AGENT_TESTER)} is testing {r['rival_agent']['name'][:40]}")
     if r["rival_repo"]:
         audits = load(ctx, "audits")
-        audits.setdefault(r["rival_repo"]["name"], []).append(sender)
+        audits.setdefault(r["rival_repo"]["name"], []).append(to)
         ctx.storage.set("audits", audits)
         await say(ctx, SITEDOCTOR["address"], sitedoctor_request(r["rival_repo"]["name"]))
         follow_ups.append(f"{credit(SITEDOCTOR)} is auditing {r['rival_repo']['name']}")
 
     tag = uuid4().hex[:8]
     pending = load(ctx, "pending")
-    pending[tag] = {"user": sender, "result": r, "at": time.time(), "follow_ups": follow_ups}
+    pending[tag] = {"to": to, "result": r, "at": time.time(), "follow_ups": follow_ups}
     ctx.storage.set("pending", pending)
     quotes = [n["evidence"][0]["quote"] for n in r["needs"]]
     if quotes:
         await say(ctx, REDACTOR["address"], redact_request(tag, quotes))
     else:
         await finish(ctx, tag, None)
+
+
+pay = Protocol(spec=payment_protocol_spec, role="seller")
+
+
+def fetch_tx(tx_hash):
+    """One HTTP GET to the testnet; the transaction may take a few seconds to be indexed."""
+    for _ in range(5):
+        r = requests.get(f"{TESTNET_REST}/cosmos/tx/v1beta1/txs/{tx_hash}", timeout=10)
+        if r.status_code == 200:
+            return r.json()
+        time.sleep(2)
+    return {}
+
+
+@pay.on_message(CommitPayment)
+async def on_commit(ctx: Context, sender: str, msg: CommitPayment):
+    waiting = load(ctx, "paid_wait")
+    used = ctx.storage.get("used_txs") or []
+    job = waiting.pop(msg.reference, None)
+    ok = (sender == FRONT_DESK and job is not None and msg.transaction_id not in used
+          and verify_transfer(fetch_tx(msg.transaction_id), str(agent.wallet.address()), to_atestfet(SCOUT_PRICE_FET)))
+    ctx.storage.set("paid_wait", waiting)
+    if not ok:
+        ctx.logger.info(f"payment not accepted ref={msg.reference} tx={msg.transaction_id}")
+        await ctx.send(sender, CancelPayment(transaction_id=msg.transaction_id, reason="payment not verified on-chain"))
+        return
+    ctx.storage.set("used_txs", used + [msg.transaction_id])
+    ctx.logger.info(f"paid ref={msg.reference} tx={msg.transaction_id}")
+    await ctx.send(sender, CompletePayment(transaction_id=msg.transaction_id))
+    await answer(ctx, {"user": sender, "ref": msg.reference}, job["question"])
+
+
+@pay.on_message(RejectPayment)
+async def on_reject(ctx: Context, sender: str, msg: RejectPayment):
+    ctx.logger.info(f"payment rejected by {sender[:14]}: {msg.reason}")
 
 
 @chat.on_message(ChatAcknowledgement)
@@ -186,3 +255,4 @@ async def flush_stale(ctx: Context):
 
 
 agent.include(chat, publish_manifest=True)
+agent.include(pay, publish_manifest=True)

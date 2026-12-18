@@ -1,6 +1,6 @@
 """Deploy one of our hosted agents to Agentverse, with the readme ASI:One searches.
 
-Usage: .venv/bin/python deploy.py pricer|coach|gaps|scout
+Usage: .venv/bin/python deploy.py pricer|coach|gaps|scout|desk
 """
 
 import os
@@ -38,10 +38,17 @@ AGENTS = {
     "scout": {
         "name": "Dark Matter Scout",
         "main": "scout_agent.py",
-        "modules": ["scout.py", "scout_search.py", "gaps.py", "sources.py", "gap_search.py", "pricing.py", "bought.py"],
+        "modules": ["scout.py", "scout_search.py", "gaps.py", "sources.py", "gap_search.py", "pricing.py", "bought.py", "payments.py"],
         "readme": "scout_README.md",
         "short": "Is this idea worth building, and why hasn't anyone done it? GO or NO-GO with the evidence: demand, supply and complaints.",
         "secrets": ["ASI_ONE_API_KEY", "GITHUB_TOKEN", "STACK_EXCHANGE_KEY"],
+    },
+    "desk": {
+        "name": "Dark Matter Front Desk",
+        "main": "front_desk_agent.py",
+        "modules": ["payments.py"],
+        "readme": "front_desk_README.md",
+        "short": "Should I build it? Dark Matter hires its Scout to research your idea and pays it over the Fetch.ai payment protocol.",
     },
 }
 
