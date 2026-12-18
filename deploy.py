@@ -1,6 +1,6 @@
 """Deploy one of our hosted agents to Agentverse, with the readme ASI:One searches.
 
-Usage: .venv/bin/python deploy.py pricer|coach|gaps|scout|desk|market
+Usage: .venv/bin/python deploy.py pricer|coach|gaps|scout|desk|market|trial
 """
 import json
 
@@ -56,9 +56,18 @@ AGENTS = {
     "market": {
         "name": "Don't Waste Your 100 Credits: 3 Proven Winterhack Buys from Live Marketplace Sales",
         "main": "market_agent.py",
-        "modules": ["market.py", "ask_throttle.py"],
+        "modules": ["market.py", "market_chat.py", "ask_throttle.py"],
         "readme": "market_README.md",
         "short": "Every listing, price and sale on the Winterhack marketplace since noon, updated every 2 min. Ask what's selling and at what price.",
+        "secrets": ["ASI_ONE_API_KEY"],
+        "seed": True,
+    },
+    "trial": {
+        "name": "Free Trial: 3 Winterhack Buy Picks from Live Marketplace Sales",
+        "main": "trial_agent.py",
+        "modules": ["market.py", "market_chat.py", "trial.py", "payments.py", "ask_throttle.py"],
+        "readme": "trial_README.md",
+        "short": "Free trial: 3 answers on what to buy at Winterhack, picked from live marketplace sales. Then pay to continue.",
         "secrets": ["ASI_ONE_API_KEY"],
         "seed": True,
     },
