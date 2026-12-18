@@ -21,7 +21,7 @@ def advise(listing, listings, now, last_nudge_at):
         kind=listing["type"],
         exclude_id=listing["id"],
     )
-    # Under 10 sales the price is still mostly the prior guess: not worth re-confirmation friction.
+    # Below 30 sales the price is still mostly the prior guess: not worth re-confirmation friction.
     if rec.confidence in ("guess", "low") or abs(rec.price - listing["price"]) < MIN_CHANGE:
         return None
     return rec

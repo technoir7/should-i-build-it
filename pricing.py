@@ -125,9 +125,11 @@ def _similar(query, listings, kind, k=5):
 
 
 def _confidence(sales):
+    # At 13 real sales the fit still leaned on the starting guess (it said 9 while nothing at 6+ had
+    # sold), so "medium" waits for enough sales to outweigh the prior.
     if sales == 0:
         return "guess"
-    return "low" if sales < 10 else "medium" if sales < 50 else "high"
+    return "low" if sales < 30 else "medium" if sales < 100 else "high"
 
 
 def recommend(query, listings, now, kind=None, exclude_id=None):
