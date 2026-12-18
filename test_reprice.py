@@ -1,7 +1,7 @@
 import unittest
 from datetime import timedelta
 
-from reprice import MIN_STEP, decide, last_changes, mark_applied
+from reprice import FLOOR, MIN_STEP, decide, last_changes, mark_applied
 from test_pricing import NOW, listing
 
 
@@ -19,13 +19,13 @@ class Decide(unittest.TestCase):
         self.args = dict(now=NOW, pending=False, last=None)
 
     def test_changes_when_far_off_on_enough_data(self):
-        d = decide(ours(3), MARKET + [ours(3)], **self.args)
+        d = decide(ours(3, buyers=1), MARKET + [ours(3, buyers=1)], **self.args)
         self.assertEqual((d["action"], d["old"]), ("change", 3))
         self.assertGreaterEqual(abs(d["new"] - 3), MIN_STEP)
 
     def test_holds_when_close(self):
-        rec = decide(ours(3), MARKET + [ours(3)], **self.args)["new"]
-        d = decide(ours(rec - 1), MARKET + [ours(rec - 1)], **self.args)
+        rec = decide(ours(3, buyers=1), MARKET + [ours(3, buyers=1)], **self.args)["new"]
+        d = decide(ours(rec - 1, buyers=1), MARKET + [ours(rec - 1, buyers=1)], **self.args)
         self.assertEqual(d["action"], "hold")
         self.assertIn("step", d["reason"])
 
@@ -59,13 +59,38 @@ class Decide(unittest.TestCase):
             self.assertIn(k, d)
 
 
+class OwnRecord(unittest.TestCase):
+    # The market-wide target rises as the room's prices inflate; our own listing has to earn a raise.
+    def last(self, minutes, buyers):
+        return {"ts": (NOW - timedelta(minutes=minutes)).isoformat(), "sales_seen": 0, "buyers": buyers}
+
+    def test_no_raise_until_it_sells_at_the_current_price(self):
+        d = decide(ours(3, buyers=2), MARKET + [ours(3, buyers=2)], NOW, pending=False, last=self.last(25, 2))
+        self.assertEqual(d["action"], "hold")
+        self.assertIn("no sale yet at 3", d["reason"])
+
+    def test_raises_once_it_has_sold_at_the_current_price(self):
+        d = decide(ours(3, buyers=3), MARKET + [ours(3, buyers=3)], NOW, pending=False, last=self.last(25, 2))
+        self.assertEqual(d["action"], "change")
+        self.assertGreater(d["new"], 3)
+
+    def test_drifts_down_after_30_minutes_without_a_sale(self):
+        d = decide(ours(10, buyers=1), MARKET + [ours(10, buyers=1)], NOW, pending=False, last=self.last(35, 1))
+        self.assertEqual((d["action"], d["new"]), ("change", 10 - MIN_STEP))
+        self.assertIn("no sale in", d["reason"])
+
+    def test_never_drifts_below_the_floor(self):
+        d = decide(ours(FLOOR, buyers=0), MARKET + [ours(FLOOR, buyers=0)], NOW, pending=False, last=self.last(60, 0))
+        self.assertEqual(d["action"], "hold")
+
+
 class Applied(unittest.TestCase):
     def test_only_the_latest_rounds_changes_for_named_listings_count(self):
         lines = [{"ts": "1", "listing_id": "a", "action": "change", "sales_seen": 5, "applied": False},
                  {"ts": "2", "listing_id": "a", "action": "change", "sales_seen": 9, "applied": False},
                  {"ts": "2", "listing_id": "b", "action": "change", "sales_seen": 9, "applied": False},
                  {"ts": "2", "listing_id": "c", "action": "hold", "sales_seen": 9, "applied": False}]
-        self.assertEqual(last_changes(mark_applied(lines, {"a", "c"})), {"a": {"ts": "2", "sales_seen": 9}})
+        self.assertEqual(last_changes(mark_applied(lines, {"a", "c"})), {"a": {"ts": "2", "sales_seen": 9, "buyers": None}})
 
 
 if __name__ == "__main__":

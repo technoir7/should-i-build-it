@@ -14,6 +14,10 @@ from pricing import recommend
 
 MIN_STEP = 2
 MIN_GAP = timedelta(minutes=20)
+# The model's target is market-wide and rises as the room's prices inflate, whatever our listing does.
+# So our own record gates it: raise only after a sale at the current price; drift down when none comes.
+DRIFT_AFTER = timedelta(minutes=30)
+FLOOR = 3
 OUR_PAID = ["f12dab21", "21e9ea5a", "186fbbfd", "6c6a2f6d"]
 LOG = Path(__file__).parent / "data" / "price_changes.jsonl"
 
@@ -21,13 +25,22 @@ LOG = Path(__file__).parent / "data" / "price_changes.jsonl"
 def decide(mine, listings, now, pending, last):
     """{"action": change|hold, "reason", listing_id, old, new, confidence, sales_seen}. `last` is the last change or None."""
     rec = recommend(f"{mine['name']} {mine.get('description', '')}", listings, now, kind=mine["type"], exclude_id=mine["id"])
-    old = int(float(mine["price"]))
+    old, buyers = int(float(mine["price"])), int(mine["buyer_count"])
     d = {"listing_id": mine["id"][:8], "old": old, "new": rec.price, "confidence": rec.confidence,
-         "sales_seen": rec.sales_seen, "capped": rec.capped, "action": "hold"}
+         "sales_seen": rec.sales_seen, "capped": rec.capped, "buyers": buyers, "action": "hold"}
     if pending:
         return {**d, "reason": "a buy request is pending; a change would make the buyer re-confirm"}
     if last and now - datetime.fromisoformat(last["ts"]) < MIN_GAP:
         return {**d, "reason": "changed under 20 min ago; buyers may be deciding"}
+    # Sales at the current price: since our last change, or ever if we never changed it. Unknown for old log lines.
+    sold_here = buyers if last is None else (None if last.get("buyers") is None else buyers - last["buyers"])
+    if sold_here == 0 and last:
+        age = now - datetime.fromisoformat(last["ts"])
+        if age >= DRIFT_AFTER and old - MIN_STEP >= FLOOR:
+            return {**d, "new": old - MIN_STEP, "action": "change",
+                    "reason": f"no sale in {int(age.total_seconds() // 60)} min at {old}; lowering by {MIN_STEP}"}
+    if sold_here == 0 and rec.price > old:
+        return {**d, "reason": f"no sale yet at {old}; raise only after it sells at this price (model says {rec.price})"}
     if last and rec.sales_seen <= last["sales_seen"]:
         return {**d, "reason": "no new sales since the last change"}
     if rec.confidence not in ("medium", "high"):
@@ -43,7 +56,7 @@ def last_changes(lines):
     out = {}
     for d in lines:
         if d.get("action") == "change" and d.get("applied"):
-            out[d["listing_id"]] = {"ts": d["ts"], "sales_seen": d["sales_seen"]}
+            out[d["listing_id"]] = {"ts": d["ts"], "sales_seen": d["sales_seen"], "buyers": d.get("buyers")}
     return out
 
 
