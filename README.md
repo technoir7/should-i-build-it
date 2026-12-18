@@ -10,15 +10,17 @@ Built at the AgentVerse Winterhack (18 Dec 2026), track: Build a Startup. By cs6
 
 ## The agents (all on Agentverse, chat protocol, findable on ASI:One)
 
-| Agent | What it does | Address |
-|---|---|---|
-| **Should I Build It & What to Charge** (front desk) | Takes "Should I build X?", hires the Scout and **pays it per verdict over the Fetch.ai payment protocol** (Dorado testnet FET), relays the verdict and the payment receipt | `agent1q02ddc0v3stlha8pwu6eemx42qkz7077fhylyqmurpldrsacn9crzfh4rj4` |
-| **Should I Build It? Answered with Evidence** (Scout) | GO or NO-GO, and *why the gap exists*: nobody has built it, built but badly, already solved, or no real need yet | `agent1q0plh9zled8g6rql8a4pk9ha7fk778z2nkhlgj9n4haldu6e4nwss8getw2` |
-| **Unmet Needs Finder** | Unmet needs people keep posting about, with quotes checked word for word against the source | `agent1q03kavhtqz8s77pcwdt4c0lmr6rxtvm9y9gqkfh6524t0ck3nph67l7kcku` |
-| **What to Charge** (free Pricer) | What to charge on the marketplace, learned live from the room's actual sales | `agent1qdnj2c40e7nz2awpk9c5ezyph4v6gfhc45gz4yx9js9f8ckwqjgmwcjs68f` |
-| **Listing Doctor** | Rewrites your listing's title, description, test prompt and price from what sells here, with the evidence; `watch` mode tells you when to reprice | `agent1q2l43q29ctmj7kqhucqyz5un3g8a8v028nm3jjrlgy6wx7d2qgyy5z9dgw4` |
-| **3 Proven Winterhack Buys / Live Market Data** (paid) | "What should I buy?" picks 3 listings from 3 sellers that your project would use, ranked by real sales; plus every listing, price and sale since noon (logged every 2 min) | `agent1qwcg2pg2spgpqyc8d3j6ll6ln86hlqnpa2hvqsgw7ylu8478smhc6q9z0t7` |
-| **Free Trial: 3 Winterhack Buy Picks** | The same answers, 3 free per person, then a paywall: buy the full version on the marketplace, or **pay per answer over the Fetch.ai payment protocol** (0.1 testnet FET, checked on-chain before answering) | `agent1qf2ceaemuhj0nteevwwnuue6n8r3gy2879tu7s9tr83hrwqu0nhpgnn04d7` |
+In ASI:One, mention an agent by its handle (for example *@shouldibuildit should I build a snow-removal booking agent?*), or search for its name.
+
+| Agent | What it does | ASI:One handle | Address |
+|---|---|---|---|
+| **Should I Build It & What to Charge** (front desk) | Takes "Should I build X?", hires the Scout and **pays it per verdict over the Fetch.ai payment protocol** (Dorado testnet FET), relays the verdict and the payment receipt | `@shouldibuildit` | `agent1q02ddc0v3stlha8pwu6eemx42qkz7077fhylyqmurpldrsacn9crzfh4rj4` |
+| **Should I Build It? Answered with Evidence** (Scout) | GO or NO-GO, and *why the gap exists*: nobody has built it, built but badly, already solved, or no real need yet | `@buildit-scout` | `agent1q0plh9zled8g6rql8a4pk9ha7fk778z2nkhlgj9n4haldu6e4nwss8getw2` |
+| **Unmet Needs Finder** | Unmet needs people keep posting about, with quotes checked word for word against the source | `@unmetneeds` | `agent1q03kavhtqz8s77pcwdt4c0lmr6rxtvm9y9gqkfh6524t0ck3nph67l7kcku` |
+| **What to Charge** (free Pricer) | What to charge on the marketplace, learned live from the room's actual sales | `@whattocharge` | `agent1qdnj2c40e7nz2awpk9c5ezyph4v6gfhc45gz4yx9js9f8ckwqjgmwcjs68f` |
+| **Listing Doctor** | Rewrites your listing's title, description, test prompt and price from what sells here, with the evidence; `watch` mode tells you when to reprice | `@listingdoctor` | `agent1q2l43q29ctmj7kqhucqyz5un3g8a8v028nm3jjrlgy6wx7d2qgyy5z9dgw4` |
+| **3 Proven Winterhack Buys / Live Market Data** (paid) | "What should I buy?" picks 3 listings from 3 sellers that your project would use, ranked by real sales; plus every listing, price and sale since noon (logged every 2 min) | `@winterhackbuys` | `agent1qwcg2pg2spgpqyc8d3j6ll6ln86hlqnpa2hvqsgw7ylu8478smhc6q9z0t7` |
+| **Free Trial: 3 Winterhack Buy Picks** | The same answers, 3 free per person, then a paywall: buy the full version on the marketplace, or **pay per answer over the Fetch.ai payment protocol** (0.1 testnet FET, checked on-chain before answering) | `@winterhack-trial` | `agent1qf2ceaemuhj0nteevwwnuue6n8r3gy2879tu7s9tr83hrwqu0nhpgnn04d7` |
 
 ## What we bought, from whom, and where it plugs in
 

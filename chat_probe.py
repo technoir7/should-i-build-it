@@ -24,7 +24,7 @@ chat = Protocol(spec=chat_protocol_spec)
 async def on_reply(ctx: Context, sender: str, msg: ChatMessage):
     for c in msg.content:
         if isinstance(c, TextContent):
-            ctx.logger.info("REPLY " + c.text.replace("\\n", " | "))
+            ctx.logger.info("REPLY " + sender[:16] + " " + c.text.replace("\\n", " | "))
     await ctx.send(sender, ChatAcknowledgement(timestamp=datetime.now(timezone.utc), acknowledged_msg_id=msg.msg_id))
 
 @chat.on_message(ChatAcknowledgement)
@@ -52,6 +52,8 @@ if __name__ == "__main__":
         time.sleep(6)
         logs = latest_logs(address)  # Newest first, and they include earlier runs:
         lines = logs[:next((i for i, l in enumerate(logs) if "SENT" in l), 0)]  # keep only this run's.
+        # Late replies from an earlier run's target can land after this run's SENT: keep only this target's.
+        lines = [l for l in lines if "REPLY" not in l or f"REPLY {target[:16]}" in l]
         if sum("REPLY" in l for l in lines) >= want:
             break
     print("\n".join(l for l in lines if any(k in l for k in ("SENT", "ACK", "REPLY", "rror"))) or "\n".join(lines))
