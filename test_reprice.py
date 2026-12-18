@@ -2,6 +2,7 @@ import unittest
 from datetime import timedelta
 
 from reprice import FLOOR, MIN_STEP, decide, last_changes, mark_applied
+from pricing import recommend
 from test_pricing import NOW, listing
 
 
@@ -24,7 +25,7 @@ class Decide(unittest.TestCase):
         self.assertGreaterEqual(abs(d["new"] - 3), MIN_STEP)
 
     def test_holds_when_close(self):
-        rec = decide(ours(3, buyers=1), MARKET + [ours(3, buyers=1)], **self.args)["new"]
+        rec = recommend("Our agent ", MARKET, NOW, kind="agent").price
         d = decide(ours(rec - 1, buyers=1), MARKET + [ours(rec - 1, buyers=1)], **self.args)
         self.assertEqual(d["action"], "hold")
         self.assertIn("step", d["reason"])
@@ -73,6 +74,12 @@ class OwnRecord(unittest.TestCase):
         d = decide(ours(3, buyers=3), MARKET + [ours(3, buyers=3)], NOW, pending=False, last=self.last(25, 2))
         self.assertEqual(d["action"], "change")
         self.assertGreater(d["new"], 3)
+
+    def test_a_raise_is_at_most_30_percent(self):
+        # One sale is a hint, not proof: step up, see if it still sells, step again.
+        # The model says 8 here; from 4, one step goes to 4 + max(2, 30% of 4) = 6, not straight to 8.
+        d = decide(ours(4, buyers=3), MARKET + [ours(4, buyers=3)], NOW, pending=False, last=self.last(25, 2))
+        self.assertEqual((d["action"], d["new"]), ("change", 6))
 
     def test_drifts_down_after_30_minutes_without_a_sale(self):
         d = decide(ours(10, buyers=1), MARKET + [ours(10, buyers=1)], NOW, pending=False, last=self.last(35, 1))

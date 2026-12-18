@@ -18,6 +18,8 @@ MIN_GAP = timedelta(minutes=20)
 # So our own record gates it: raise only after a sale at the current price; drift down when none comes.
 DRIFT_AFTER = timedelta(minutes=30)
 FLOOR = 3
+# A raise rests on as little as one sale at the current price: step, watch, step again.
+MAX_RAISE = 0.3
 OUR_PAID = ["f12dab21", "21e9ea5a", "186fbbfd", "6c6a2f6d"]
 LOG = Path(__file__).parent / "data" / "price_changes.jsonl"
 
@@ -48,7 +50,9 @@ def decide(mine, listings, now, pending, last):
     if abs(rec.price - old) < MIN_STEP:
         return {**d, "reason": f"within {MIN_STEP} credits of the model's {rec.price}: under the minimum step"}
     why = "3 in 4 paid sales here went for this or less" if rec.capped else "demand curve optimum"
-    return {**d, "action": "change", "reason": f"model says {rec.price} ({why}), {rec.sales_seen} sales"}
+    new = min(rec.price, old + max(MIN_STEP, round(old * MAX_RAISE))) if rec.price > old else rec.price
+    step = "" if new == rec.price else f"; stepping up {int(MAX_RAISE * 100)}% at most"
+    return {**d, "new": new, "action": "change", "reason": f"model says {rec.price} ({why}), {rec.sales_seen} sales{step}"}
 
 
 def last_changes(lines):
