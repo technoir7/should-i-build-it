@@ -58,3 +58,15 @@ def find_gaps(topic, asi_key, github_token=None, stackexchange_key=None):
     found = verify(items, posts)
     return {"topic": topic, "posts_read": len(posts), "proposed": len(items), "verified": len(found),
             "failed_sources": failed, "needs": rank(found, datetime.now(timezone.utc))}
+
+
+def search_terms(text, asi_key):
+    """Short search query from a chat message; one ASI:One completion when the message is long."""
+    if len(text.split()) <= 5:
+        return text.strip(" ?.!")
+    r = requests.post(ASI_URL, timeout=30, headers={**UA, "Authorization": f"Bearer {asi_key}"},
+                      json={"model": "asi1-mini", "temperature": 0, "messages": [{"role": "user", "content":
+                            "Give a 2-4 word search query for the product area in this message. "
+                            f"Answer with the query only.\n\n{text}"}]})
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"].strip().strip('"').strip()[:60]

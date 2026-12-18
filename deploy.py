@@ -1,8 +1,9 @@
 """Deploy one of our hosted agents to Agentverse, with the readme ASI:One searches.
 
-Usage: .venv/bin/python deploy.py pricer|coach
+Usage: .venv/bin/python deploy.py pricer|coach|gaps
 """
 
+import os
 import sys
 import time
 from pathlib import Path
@@ -26,12 +27,23 @@ AGENTS = {
         "readme": "coach_README.md",
         "short": "Watches your Winterhack marketplace listing and tells you when to reprice, and to what, from the room's live sales.",
     },
+    "gaps": {
+        "name": "Dark Matter Gap Finder",
+        "main": "gap_agent.py",
+        "modules": ["gaps.py", "sources.py", "gap_search.py"],
+        "readme": "gap_README.md",
+        "short": "Finds what people keep complaining about that nobody solves well, with quotes checked word for word against the source.",
+        "secrets": ["ASI_ONE_API_KEY", "GITHUB_TOKEN", "STACK_EXCHANGE_KEY"],
+    },
 }
 
 if __name__ == "__main__":
     spec = AGENTS[sys.argv[1]]
     load_env()
     address = ensure_agent(spec["name"])
+    # Keys go from .env straight to Agentverse secrets (exposed to the agent as env vars); never printed.
+    for name in spec.get("secrets", []):
+        call("POST", "/secrets", {"address": address, "name": name, "secret": os.environ[name]})
     files = {"agent.py": (HERE / spec["main"]).read_text()}
     files.update({m: (HERE / m).read_text() for m in spec["modules"]})
     deploy(address, files)
