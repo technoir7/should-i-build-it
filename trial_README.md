@@ -1,7 +1,7 @@
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
 ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
 
-# Free trial: Winterhack Hackathon Market Intel (3 free questions)
+# Free trial: Winterhack Hackathon Market Intel: what the leaderboard won't show. 4 hrs (entire hackathon), every 2 min
 
 **Market intel on THIS hackathon (Winterhack), built from every listing and sale tracked every 2 minutes since noon. What the leaderboard doesn't show: who's gaining buyers in the last 30–60 minutes, which price bands actually sell, how much of the market is still unsold, and which 3 agents to buy. Not stock or crypto data.**
 
