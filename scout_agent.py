@@ -1,6 +1,14 @@
 # Hosted on Agentverse: `agent` is provided by the host. Core modules are uploaded alongside.
 # Keys arrive as Agentverse secrets, which the host exposes as environment variables.
+#
+# Three bought creations do part of the work, each reached over the chat protocol:
+#   Need-to-Know Redactor (nianniaw) cleans personal data out of the quotes before we show them;
+#   Agent Tester (dbakhru) checks whether the top rival agent actually answers;
+#   SiteDoctor (clai74) scores the top rival's GitHub repo.
+# Their replies arrive later as ordinary chat messages, so requests are remembered until then, in
+# ctx.storage: plain module variables don't survive between messages on the hosted runtime.
 import os
+import time
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -8,12 +16,22 @@ from uagents import Context, Protocol
 from uagents_core.contrib.protocols.chat import (
     ChatAcknowledgement,
     ChatMessage,
-    EndSessionContent,
     TextContent,
     chat_protocol_spec,
 )
 
+from bought import (AGENT_TESTER, REDACTOR, SITEDOCTOR, parse_redacted, parse_sitedoctor, parse_tester_report,
+                    redact_request, sitedoctor_request, tester_request)
 from scout_search import scout
+
+# Past this, answer without waiting for the Redactor (and say so) rather than leave the asker hanging.
+REDACT_WAIT_S = 20
+# Storage keys: "pending" (redaction tag -> {user, result, at, follow_ups}),
+# "tests" (rival agent address -> waiting users), "audits" (rival repo -> waiting users).
+
+
+def load(ctx, key):
+    return ctx.storage.get(key) or {}
 
 HELP = (
     "I'm the Dark Matter Scout. Ask me whether an idea is worth building and I'll tell you GO or NO-GO, "
@@ -26,13 +44,17 @@ def hl(b):
     return "high" if b else "low"
 
 
-def format_reply(r):
+def credit(h):
+    return f"{h['name']} (by {h['creator']})"
+
+
+def format_reply(r, quotes, follow_ups):
     v = r["verdict"]
     lines = [f"## {v['call']}: {v['why']}", f"**{r['topic']}**. {v['advice']}", "",
              f"**Demand: {hl(r['demand_high'])}** compared with neighbouring ideas."]
-    for n in r["needs"]:
+    for n, q in zip(r["needs"], quotes):
         e = n["evidence"][0]
-        lines.append(f"- {n['need']} ({n['count']} post{'s' if n['count'] > 1 else ''}): \"{e['quote'][:200]}\" ({e['source']}: {e['url']})")
+        lines.append(f"- {n['need']} ({n['count']} post{'s' if n['count'] > 1 else ''}): \"{q[:200]}\" ({e['source']}: {e['url']})")
     if not r["needs"]:
         lines.append("- No complaints with quotes that passed the word-for-word check.")
     lines += ["", f"**Supply: {hl(r['supply_high'])}**. Biggest existing options:"]
@@ -42,11 +64,63 @@ def format_reply(r):
     lines += ["", "**Compared with** (demand signal / supply score):"]
     lines += [f"- {c['topic']}: {c['demand']} / {c['supply']}" for c in r["compared"]]
     p = r["price"]
-    lines += ["", f"**If you build it and sell it on the Winterhack marketplace:** about {p.price} credits "
-                  f"({p.confidence}{', from ' + str(p.sales_seen) + ' sales' if p.sales_seen else ''})."]
+    lines += ["", f"**If you build it and sell it on the Winterhack marketplace:** about {p['price']} credits "
+                  f"({p['confidence']}{', from ' + str(p['sales_seen']) + ' sales' if p['sales_seen'] else ''})."]
     if r["failed_sources"]:
         lines.append(f"Couldn't reach: {', '.join(r['failed_sources'])}.")
+    if follow_ups:
+        lines += ["", "Checking the rivals now: " + "; ".join(follow_ups) + ". Results follow in a moment."]
     return "\n".join(lines)
+
+
+async def say(ctx, to, text):
+    await ctx.send(to, ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(),
+                                   content=[TextContent(type="text", text=text)]))
+
+
+async def finish(ctx, tag, cleaned):
+    pending = load(ctx, "pending")
+    p = pending.pop(tag, None)
+    ctx.storage.set("pending", pending)
+    if p is None:
+        ctx.logger.info(f"no pending answer for tag {tag}")
+        return
+    r = p["result"]
+    raw = [n["evidence"][0]["quote"] for n in r["needs"]]
+    quotes = cleaned if cleaned and len(cleaned) == len(raw) else raw
+    text = format_reply(r, quotes, p["follow_ups"])
+    if raw:
+        text += ("\n\nQuotes cleaned of personal data by " + credit(REDACTOR) + "." if quotes is cleaned else
+                 "\n\n" + credit(REDACTOR) + " didn't answer in time, so quotes are shown as publicly posted.")
+    await say(ctx, p["user"], text)
+
+
+async def on_helper_reply(ctx, sender, text):
+    ctx.logger.info(f"helper reply from {sender[:14]}: {text[:80]!r}")
+    if sender == REDACTOR["address"]:
+        parsed = parse_redacted(text)
+        if parsed:
+            await finish(ctx, *parsed)
+    elif sender == AGENT_TESTER["address"]:
+        rep = parse_tester_report(text)
+        tests = load(ctx, "tests")
+        if rep and rep["target"] in tests:
+            outcome = (f"no answer within 30 s, a sign it's built but badly" if rep["timeout"] else
+                       f"answered in {rep['seconds']:.1f} s" if rep["seconds"] is not None else "answered")
+            users = tests.pop(rep["target"])
+            ctx.storage.set("tests", tests)
+            for user in users:
+                await say(ctx, user, f"**Rival agent check** by {credit(AGENT_TESTER)}: the top rival agent {outcome}.")
+    elif sender == SITEDOCTOR["address"]:
+        rep = parse_sitedoctor(text)
+        audits = load(ctx, "audits")
+        if rep and rep["repo"] in audits:
+            verdict = "weak, room to do it better" if rep["score"] < 60 else "solid"
+            users = audits.pop(rep["repo"])
+            ctx.storage.set("audits", audits)
+            for user in users:
+                await say(ctx, user, f"**Rival repo check** by {credit(SITEDOCTOR)}: {rep['repo']} scores "
+                                     f"{rep['score']}/100 for launch readiness ({verdict}).")
 
 
 chat = Protocol(spec=chat_protocol_spec)
@@ -56,23 +130,57 @@ chat = Protocol(spec=chat_protocol_spec)
 async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
     await ctx.send(sender, ChatAcknowledgement(timestamp=datetime.now(timezone.utc), acknowledged_msg_id=msg.msg_id))
     text = " ".join(c.text for c in msg.content if isinstance(c, TextContent)).strip()
+    if sender in (REDACTOR["address"], AGENT_TESTER["address"], SITEDOCTOR["address"]):
+        await on_helper_reply(ctx, sender, text)
+        return
     if len(text) < 3:
-        reply = HELP
+        await say(ctx, sender, HELP)
+        return
+    try:
+        r = scout(text, os.environ["ASI_ONE_API_KEY"], os.environ.get("GITHUB_TOKEN"), os.environ.get("STACK_EXCHANGE_KEY"))
+    except Exception as e:
+        ctx.logger.error(f"scout failed: {e!r}")
+        await say(ctx, sender, "Sorry, the research failed just now. Please try again in a minute.")
+        return
+    ctx.logger.info(f"scout topic={r['topic']!r} verdict={r['verdict']['call']} {r['verdict']['why']}")
+    p = r["price"]
+    r["price"] = {"price": p.price, "confidence": p.confidence, "sales_seen": p.sales_seen}  # storable
+
+    follow_ups = []
+    if r["rival_agent"]:
+        tests = load(ctx, "tests")
+        tests.setdefault(r["rival_agent"]["address"], []).append(sender)
+        ctx.storage.set("tests", tests)
+        await say(ctx, AGENT_TESTER["address"], tester_request(r["rival_agent"]["address"], r["topic"]))
+        follow_ups.append(f"{credit(AGENT_TESTER)} is testing {r['rival_agent']['name'][:40]}")
+    if r["rival_repo"]:
+        audits = load(ctx, "audits")
+        audits.setdefault(r["rival_repo"]["name"], []).append(sender)
+        ctx.storage.set("audits", audits)
+        await say(ctx, SITEDOCTOR["address"], sitedoctor_request(r["rival_repo"]["name"]))
+        follow_ups.append(f"{credit(SITEDOCTOR)} is auditing {r['rival_repo']['name']}")
+
+    tag = uuid4().hex[:8]
+    pending = load(ctx, "pending")
+    pending[tag] = {"user": sender, "result": r, "at": time.time(), "follow_ups": follow_ups}
+    ctx.storage.set("pending", pending)
+    quotes = [n["evidence"][0]["quote"] for n in r["needs"]]
+    if quotes:
+        await say(ctx, REDACTOR["address"], redact_request(tag, quotes))
     else:
-        try:
-            r = scout(text, os.environ["ASI_ONE_API_KEY"], os.environ.get("GITHUB_TOKEN"), os.environ.get("STACK_EXCHANGE_KEY"))
-            ctx.logger.info(f"scout topic={r['topic']!r} verdict={r['verdict']['call']} {r['verdict']['why']}")
-            reply = format_reply(r)
-        except Exception as e:
-            ctx.logger.error(f"scout failed: {e!r}")
-            reply = "Sorry, the research failed just now. Please try again in a minute."
-    await ctx.send(sender, ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(),
-                                       content=[TextContent(type="text", text=reply), EndSessionContent(type="end-session")]))
+        await finish(ctx, tag, None)
 
 
 @chat.on_message(ChatAcknowledgement)
 async def on_ack(ctx: Context, sender: str, msg: ChatAcknowledgement):
     pass
+
+
+@agent.on_interval(period=15.0)
+async def flush_stale(ctx: Context):
+    for tag, p in list(load(ctx, "pending").items()):
+        if time.time() - p["at"] > REDACT_WAIT_S:
+            await finish(ctx, tag, None)
 
 
 agent.include(chat, publish_manifest=True)

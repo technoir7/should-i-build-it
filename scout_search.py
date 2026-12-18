@@ -65,7 +65,8 @@ def fetch_supply(topic, github_token=None):
         [{"kind": "GitHub repo", "name": r["full_name"], "size": r["stargazers_count"], "unit": "stars",
           "url": r["html_url"]} for r in repos.get("items", [])[:3]]
         + [{"kind": "Agentverse agent", "name": a["name"], "size": a.get("total_interactions", 0), "unit": "interactions",
-            "url": f"https://agentverse.ai/agents/details/{a['address']}/profile"} for a in agents.get("agents", [])[:3]]
+            "address": a["address"], "url": f"https://agentverse.ai/agents/details/{a['address']}/profile"}
+           for a in agents.get("agents", [])[:3]]
         + [{"kind": "Apify tool", "name": i["title"], "size": i.get("stats", {}).get("totalUsers30Days", 0),
             "unit": "users in 30 days", "url": f"https://apify.com/{i['username']}/{i['name']}"}
            for i in apify.get("data", {}).get("items", [])[:3]]
@@ -116,4 +117,7 @@ def scout(text, asi_key, github_token=None, se_key=None):
         "measures": main["measures"], "tools": sorted(main["tools"], key=lambda t: t["size"] or 0, reverse=True)[:4],
         "needs": rank(found, datetime.now(timezone.utc), top=3), "verified": len(found),
         "failed_sources": main["failed"], "price": price,
+        # The biggest rivals of each kind, for the bought agents to check up on.
+        "rival_agent": next((t for t in main["tools"] if t["kind"] == "Agentverse agent"), None),
+        "rival_repo": next((t for t in main["tools"] if t["kind"] == "GitHub repo"), None),
     }

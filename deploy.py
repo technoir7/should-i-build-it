@@ -38,7 +38,7 @@ AGENTS = {
     "scout": {
         "name": "Dark Matter Scout",
         "main": "scout_agent.py",
-        "modules": ["scout.py", "scout_search.py", "gaps.py", "sources.py", "gap_search.py", "pricing.py"],
+        "modules": ["scout.py", "scout_search.py", "gaps.py", "sources.py", "gap_search.py", "pricing.py", "bought.py"],
         "readme": "scout_README.md",
         "short": "Is this idea worth building, and why hasn't anyone done it? GO or NO-GO with the evidence: demand, supply and complaints.",
         "secrets": ["ASI_ONE_API_KEY", "GITHUB_TOKEN", "STACK_EXCHANGE_KEY"],

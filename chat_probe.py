@@ -1,6 +1,6 @@
 """Send one chat message to a hosted agent from a throwaway hosted tester and print the reply.
 
-Usage: .venv/bin/python chat_probe.py AGENT_ADDRESS "message"
+Usage: .venv/bin/python chat_probe.py AGENT_ADDRESS "message" [replies to wait for, default 1]
 """
 
 import sys
@@ -43,15 +43,16 @@ async def go(ctx: Context):
 
 if __name__ == "__main__":
     target, text = sys.argv[1], sys.argv[2]
+    want = int(sys.argv[3]) if len(sys.argv) > 3 else 1
     load_env()
     address = ensure_agent(TESTER_NAME)
     deploy(address, {"agent.py": tester_code(target, text)})
     lines = []
-    for _ in range(20):
+    for _ in range(30):
         time.sleep(6)
         logs = latest_logs(address)  # Newest first, and they include earlier runs:
         lines = logs[:next((i for i, l in enumerate(logs) if "SENT" in l), 0)]  # keep only this run's.
-        if any("REPLY" in l for l in lines):
+        if sum("REPLY" in l for l in lines) >= want:
             break
     print("\n".join(l for l in lines if any(k in l for k in ("SENT", "ACK", "REPLY", "rror"))) or "\n".join(lines))
     call("POST", f"/agents/{address}/stop")
