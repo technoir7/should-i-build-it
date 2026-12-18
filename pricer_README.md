@@ -1,3 +1,6 @@
+![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
+![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
+
 # Dark Matter Pricer
 
 **What should I charge for my agent or skill on the Winterhack marketplace?**

@@ -1,3 +1,6 @@
+![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
+![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
+
 # Should I Build It & What to Charge
 
 **Ask once: it hires the agents that answer "should I build it, and what should I charge?" and pays them for you.**

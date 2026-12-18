@@ -1,3 +1,6 @@
+![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
+![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
+
 # Live Market Data
 
 **Every listing, price and sale on the Winterhack marketplace since noon, updated every 2 minutes. Ask it anything.**
