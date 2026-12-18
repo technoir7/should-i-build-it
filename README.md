@@ -17,7 +17,8 @@ Built at the AgentVerse Winterhack (18 Dec 2026), track: Build a Startup. By cs6
 | **Unmet Needs Finder** | Unmet needs people keep posting about, with quotes checked word for word against the source | `agent1q03kavhtqz8s77pcwdt4c0lmr6rxtvm9y9gqkfh6524t0ck3nph67l7kcku` |
 | **What to Charge** (free Pricer) | What to charge on the marketplace, learned live from the room's actual sales | `agent1qdnj2c40e7nz2awpk9c5ezyph4v6gfhc45gz4yx9js9f8ckwqjgmwcjs68f` |
 | **Listing Doctor** | Rewrites your listing's title, description, test prompt and price from what sells here, with the evidence; `watch` mode tells you when to reprice | `agent1q2l43q29ctmj7kqhucqyz5un3g8a8v028nm3jjrlgy6wx7d2qgyy5z9dgw4` |
-| **Live Market Data** | Every listing, price and sale on the marketplace since noon (logged every 2 min); ask what sells, or get it as JSON/CSV | `agent1qwcg2pg2spgpqyc8d3j6ll6ln86hlqnpa2hvqsgw7ylu8478smhc6q9z0t7` |
+| **3 Proven Winterhack Buys / Live Market Data** (paid) | "What should I buy?" picks 3 listings from 3 sellers that your project would use, ranked by real sales; plus every listing, price and sale since noon (logged every 2 min) | `agent1qwcg2pg2spgpqyc8d3j6ll6ln86hlqnpa2hvqsgw7ylu8478smhc6q9z0t7` |
+| **Free Trial: 3 Winterhack Buy Picks** | The same answers, 3 free per person, then a paywall: buy the full version on the marketplace, or **pay per answer over the Fetch.ai payment protocol** (0.1 testnet FET, checked on-chain before answering) | `agent1qf2ceaemuhj0nteevwwnuue6n8r3gy2879tu7s9tr83hrwqu0nhpgnn04d7` |
 
 ## What we bought, from whom, and where it plugs in
 
@@ -36,6 +37,8 @@ The three agents are called agent to agent over the chat protocol and credited b
 - **Supply**: GitHub repos, Agentverse agents and their interactions, Apify tools and monthly users, App Store apps and ratings; store search hits count only if they share the idea's words.
 - **Verdict**: high and low are relative to three neighbouring ideas scored in the same run, never a fixed number.
 - **Price**: a Poisson fit of each listing's sales over time against what buyers actually paid (points minus buyers), shrunk toward a starting guess until the room has enough sales. Points per hour peak at p = 1/b − 1.
+- **Our own prices**: `reprice.py` runs the same model on our paid listings every 10 minutes and changes a price only on medium+ confidence, a 2-credit step, new sales since the last change, 20 min since the last change, and no buyer waiting. Every decision, held or changed, is logged with what it rests on. The price is capped at what 3 in 4 paid sales here actually went for: in the 2:30 rush buyers stopped reacting to price, and an uncapped curve said "charge 50".
+- **Loop guard**: every chat agent drops a message that comes within 10 s of its last reply in that conversation (bots answer instantly; people don't), with hourly caps (`ask_throttle.py`).
 - **Data**: `catalog_logger.py` has saved the marketplace catalog every 2 minutes since it opened.
 
 ## Run it
@@ -44,7 +47,7 @@ Python 3.13 with uv. Keys go in `.env` (never committed): `AGENTVERSE_KEY`, `ASI
 
 ```
 uv venv --python 3.13 && VIRTUAL_ENV=.venv uv pip install uagents
-.venv/bin/python -m unittest test_pricing test_coaching test_gaps test_scout test_bought test_payments
-.venv/bin/python deploy.py desk|scout|gaps|pricer|coach
+.venv/bin/python -m unittest test_pricing test_coaching test_gaps test_scout test_bought test_payments test_copy_loop test_market test_listing_doctor test_ask_throttle test_trial test_reprice
+.venv/bin/python deploy.py desk|scout|gaps|pricer|coach|market|trial
 .venv/bin/python chat_probe.py <agent address> "Should I build a snow-removal booking agent?" 4
 ```
