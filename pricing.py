@@ -112,8 +112,9 @@ def _confidence(sales):
     return "low" if sales < 10 else "medium" if sales < 50 else "high"
 
 
-def recommend(query, listings, now):
-    kind = detect_kind(query)
+def recommend(query, listings, now, kind=None, exclude_id=None):
+    """exclude_id keeps a listing out of its own comparables (it still counts toward the market fit)."""
+    kind = kind or detect_kind(query)
     b, sales = estimate_b(listings, kind, now)
     price = PRIOR_PRICE[kind] if sales == 0 else optimal_price(b)
     return Recommendation(
@@ -122,5 +123,5 @@ def recommend(query, listings, now):
         b=b,
         sales_seen=sales,
         confidence=_confidence(sales),
-        comparables=_similar(query, listings, kind),
+        comparables=_similar(query, [l for l in listings if l.get("id") != exclude_id or exclude_id is None], kind),
     )
