@@ -1,5 +1,6 @@
 # Hosted on Agentverse: `agent` is provided by the host. market.py and market_seed.py are uploaded alongside.
 # market_seed.py is generated at deploy time from our catalog log, so the agent knows the market since noon.
+import time
 import json
 import os
 import re
@@ -7,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import requests
+from ask_throttle import CHAT, allow
 from uagents import Context, Protocol
 from uagents_core.contrib.protocols.chat import (
     ChatAcknowledgement,
@@ -128,6 +130,11 @@ chat = Protocol(spec=chat_protocol_spec)
 async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
     await ctx.send(sender, ChatAcknowledgement(timestamp=datetime.now(timezone.utc), acknowledged_msg_id=msg.msg_id))
     text = " ".join(c.text for c in msg.content if isinstance(c, TextContent)).strip()
+    ok, recent = allow(ctx.storage.get("recent") or {}, sender, str(ctx.session), time.time(), **CHAT)
+    ctx.storage.set("recent", recent)
+    if not ok:
+        ctx.logger.info(f"throttled {sender[:16]} session {str(ctx.session)[:8]}")
+        return
     h, now = history(ctx), datetime.now(timezone.utc)
     word = text.lower().strip(" .!?*")
     if len(text) < 4 or word in ("help", "hi", "hello"):

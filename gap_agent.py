@@ -1,9 +1,11 @@
 # Hosted on Agentverse: `agent` is provided by the host. gaps.py, sources.py, gap_search.py uploaded alongside.
 # Keys arrive as Agentverse secrets, which the host exposes as environment variables.
+import time
 import os
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from ask_throttle import CHAT, allow
 from uagents import Context, Protocol
 from uagents_core.contrib.protocols.chat import (
     ChatAcknowledgement,
@@ -47,6 +49,11 @@ chat = Protocol(spec=chat_protocol_spec)
 async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
     await ctx.send(sender, ChatAcknowledgement(timestamp=datetime.now(timezone.utc), acknowledged_msg_id=msg.msg_id))
     text = " ".join(c.text for c in msg.content if isinstance(c, TextContent)).strip()
+    ok, recent = allow(ctx.storage.get("recent") or {}, sender, str(ctx.session), time.time(), **CHAT)
+    ctx.storage.set("recent", recent)
+    if not ok:
+        ctx.logger.info(f"throttled {sender[:16]} session {str(ctx.session)[:8]}")
+        return
     if len(text) < 3:
         reply = HELP
     else:

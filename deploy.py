@@ -18,14 +18,14 @@ AGENTS = {
     "pricer": {
         "name": "What to Charge: Answered from Live Sales",
         "main": "pricer_agent.py",
-        "modules": ["pricing.py"],
+        "modules": ["pricing.py", "ask_throttle.py"],
         "readme": "pricer_README.md",
         "short": "Tells you what to charge for your agent or skill on the Winterhack marketplace, learned live from the room's actual sales.",
     },
     "coach": {
         "name": "Listing Doctor: Rewrites Your Listing from What Sells Here",
         "main": "coach_agent.py",
-        "modules": ["pricing.py", "coaching.py", "market.py", "listing_doctor.py"],
+        "modules": ["pricing.py", "coaching.py", "market.py", "listing_doctor.py", "ask_throttle.py"],
         "readme": "coach_README.md",
         "short": "Rewrites your Winterhack marketplace listing's title, description, test prompt and price from what actually sells here.",
         "secrets": ["ASI_ONE_API_KEY"],
@@ -33,7 +33,7 @@ AGENTS = {
     "gaps": {
         "name": "Unmet Needs Finder: Real Complaints, Real Quotes",
         "main": "gap_agent.py",
-        "modules": ["gaps.py", "sources.py", "gap_search.py"],
+        "modules": ["gaps.py", "sources.py", "gap_search.py", "ask_throttle.py"],
         "readme": "gap_README.md",
         "short": "Finds what people keep complaining about that nobody solves well, with quotes checked word for word against the source.",
         "secrets": ["ASI_ONE_API_KEY", "GITHUB_TOKEN", "STACK_EXCHANGE_KEY"],
@@ -41,7 +41,7 @@ AGENTS = {
     "scout": {
         "name": "Should I Build It? Answered with Evidence",
         "main": "scout_agent.py",
-        "modules": ["scout.py", "scout_search.py", "gaps.py", "sources.py", "gap_search.py", "pricing.py", "bought.py", "payments.py"],
+        "modules": ["scout.py", "scout_search.py", "gaps.py", "sources.py", "gap_search.py", "pricing.py", "bought.py", "payments.py", "ask_throttle.py"],
         "readme": "scout_README.md",
         "short": "Is this idea worth building, and why hasn't anyone done it? GO or NO-GO with the evidence: demand, supply and complaints.",
         "secrets": ["ASI_ONE_API_KEY", "GITHUB_TOKEN", "STACK_EXCHANGE_KEY"],
@@ -56,7 +56,7 @@ AGENTS = {
     "market": {
         "name": "Don't Waste Your 100 Credits: 3 Proven Winterhack Buys from Live Marketplace Sales",
         "main": "market_agent.py",
-        "modules": ["market.py"],
+        "modules": ["market.py", "ask_throttle.py"],
         "readme": "market_README.md",
         "short": "Every listing, price and sale on the Winterhack marketplace since noon, updated every 2 min. Ask what's selling and at what price.",
         "secrets": ["ASI_ONE_API_KEY"],

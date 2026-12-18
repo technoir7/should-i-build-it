@@ -12,6 +12,7 @@ import time
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from ask_throttle import allow
 from uagents import Context, Protocol
 from uagents_core.contrib.protocols.chat import (
     ChatAcknowledgement,
@@ -161,6 +162,11 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
             accepted_funds=[Funds(amount=SCOUT_PRICE_FET, currency="FET", payment_method="fet_direct")],
             recipient=str(agent.wallet.address()), deadline_seconds=120, reference=ref,
             description="Dark Matter Scout verdict (Fetch.ai testnet)"))
+        return
+    ok, recent = allow(ctx.storage.get("recent") or {}, sender, str(ctx.session), time.time())
+    ctx.storage.set("recent", recent)
+    if not ok:
+        ctx.logger.info(f"throttled {sender[:16]} session {str(ctx.session)[:8]}")
         return
     if len(text) < 3:
         await say(ctx, sender, HELP)

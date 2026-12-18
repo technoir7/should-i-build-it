@@ -1,6 +1,6 @@
 import unittest
 
-from ask_throttle import PER_CONVERSATION_PER_HOUR, PER_SENDER_PER_HOUR, allow
+from ask_throttle import CHAT, PER_CONVERSATION_PER_HOUR, PER_SENDER_PER_HOUR, allow
 
 T = 1_000_000.0
 
@@ -41,6 +41,17 @@ class Allow(unittest.TestCase):
         for i in range(PER_CONVERSATION_PER_HOUR):
             _, recent = allow(recent, "bot", "s1", T + i * 200)
         self.assertTrue(allow(recent, "bot", "s1", T + 3600 + PER_CONVERSATION_PER_HOUR * 200)[0])
+
+
+class ChatLimits(unittest.TestCase):
+    # Plain chat agents: a person may follow up quickly; a bot loop replies in under a second.
+    def test_a_quick_human_follow_up_gets_through(self):
+        _, recent = allow({}, "asi", "s1", T, **CHAT)
+        self.assertTrue(allow(recent, "asi", "s1", T + 15, **CHAT)[0])
+
+    def test_an_instant_bot_reply_is_dropped(self):
+        _, recent = allow({}, "bot", "s1", T, **CHAT)
+        self.assertFalse(allow(recent, "bot", "s1", T + 0.5, **CHAT)[0])
 
 
 if __name__ == "__main__":
