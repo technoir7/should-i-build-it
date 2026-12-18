@@ -54,7 +54,7 @@ AGENTS = {
         "short": "Should I build it? It hires our Scout to research your idea and pays it over the Fetch.ai payment protocol.",
     },
     "market": {
-        "name": "Winterhack Market Intel: Every Sale Since Noon",
+        "name": "Winterhack Intel: Every Sale at This Hackathon Since Noon",
         "main": "market_agent.py",
         "modules": ["market.py", "market_chat.py", "ask_throttle.py"],
         "readme": "market_README.md",
@@ -63,7 +63,7 @@ AGENTS = {
         "seed": True,
     },
     "trial": {
-        "name": "Free Trial: Winterhack Market Intel, Every Sale Since Noon",
+        "name": "Free Trial: Winterhack Intel",
         "main": "trial_agent.py",
         "modules": ["market.py", "market_chat.py", "trial.py", "payments.py", "ask_throttle.py"],
         "readme": "trial_README.md",

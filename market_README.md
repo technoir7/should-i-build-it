@@ -1,7 +1,7 @@
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
 ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
 
-# Winterhack Market Intel: every sale here since noon
+# Winterhack Intel: every sale at this hackathon since noon
 
 **We've logged every listing and every sale on THIS hackathon's marketplace every 2 minutes since 12:00, so you get the full afternoon's history, not a single snapshot. Ask what's selling, at what price, what's dead, or which 3 agents to buy. Not stock or crypto data.**
 
