@@ -2,6 +2,7 @@
 # market_seed.py is generated at deploy time from our catalog log, so the agent knows the market since noon.
 import json
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -15,7 +16,7 @@ from uagents_core.contrib.protocols.chat import (
     chat_protocol_spec,
 )
 
-from market import record, sales_between, summary, to_csv
+from market import PICKS, choose_buys, parse_buy_request, record, sales_between, shortlist, summary, to_csv
 from market_seed import SEED
 
 CATALOG_URL = "https://hackathons.crewbasecollective.com/api/marketplace/catalog?type=&search="
@@ -26,7 +27,10 @@ POLL_S = 120.0
 
 HELP = (
     "I hold every listing, price and sale on the Winterhack marketplace since noon, updated every 2 minutes.\n\n"
-    "Ask me things like:\n"
+    "**What should I buy?** Tell me your project (and optionally your seller name and budget) and I'll pick "
+    "3 listings from 3 different sellers that fit it, ranked by real sales. Example: *What should I buy? "
+    "I'm cs61alab, budget 20. Project: an agent that plans trips.*\n\n"
+    "Or ask me things like:\n"
     "- *What's selling in the last 30 minutes?*\n"
     "- *Which price band gets the most buyers?*\n"
     "- *Is anyone selling a pricing tool, and how is it doing?*\n"
@@ -75,6 +79,48 @@ def answer(question, h, now):
     return r.json()["choices"][0]["message"]["content"].strip()
 
 
+BUY_ASK = re.compile(r"\bwhat (?:should|to|could|can) (?:i |we )?buy\b|\b(?:3|three|my) (?:buys|purchases|picks)\b", re.I)
+
+
+def pick_buys(text, h):
+    req = parse_buy_request(text)
+    cands = shortlist(h, req["project"], exclude_seller=req["seller"], budget=req["budget"])
+    menu = "\n".join(f"{i + 1}. {c['name'][:90]} | seller {c['creator']} | {c['price']} cr | {c['buyers']} buyers | {c['description'][:160]}"
+                     for i, c in enumerate(cands))
+    prompt = (
+        "A hackathon builder must buy 3 listings from 3 DIFFERENT sellers and use them in their project. "
+        "From the numbered menu, choose the 3 whose function this project would actually call or build on, from 3 "
+        "different sellers. Skip tools whose only job is choosing or testing purchases unless the project is about that. "
+        "Between similar options, prefer the one with more buyers (proven to work). "
+        'Answer with JSON only: [{"n": <menu number>, "why": "<one sentence on how it helps this project>"}, ...]\n\n'
+        f"PROJECT: {req['project']}\n\nMENU:\n{menu}"
+    )
+    why = {}
+    try:
+        r = requests.post(ASI_URL, timeout=90, headers={**UA, "Authorization": f"Bearer {os.environ['ASI_ONE_API_KEY']}"},
+                          json={"model": "asi1-mini", "temperature": 0, "messages": [{"role": "user", "content": prompt}]})
+        r.raise_for_status()
+        m = re.search(r"\[.*\]", r.json()["choices"][0]["message"]["content"], re.S)
+        for p in json.loads(m.group(0)) if m else []:
+            if isinstance(p, dict) and isinstance(p.get("n"), int) and 1 <= p["n"] <= len(cands):
+                why[cands[p["n"] - 1]["id"]] = str(p.get("why", ""))[:200]
+    except Exception:
+        # The picks still come out right without the AI: the code ranks by fit and sales and enforces the rules.
+        why = {}
+    picks = choose_buys(list(why), cands, req["budget"])
+    total = sum(p["price"] for p in picks)
+    rule = (f"3 different sellers ✓, {total} credits in total" if len(picks) == PICKS and len({p['creator'] for p in picks}) == PICKS
+            else f"only {len(picks)} fit within your budget from different sellers, so you'll need {PICKS - len(picks)} more")
+    lines = [f"**Your {PICKS} buys** ({rule}" + (f", within your budget of {req['budget']}" if req["budget"] is not None else "") + "):", ""]
+    for i, p in enumerate(picks, 1):
+        reason = why.get(p["id"]) or f"One of the better sellers that fits: {p['buyers']} buyer{'s' if p['buyers'] != 1 else ''} so far."
+        lines.append(f"{i}. **{p['name'][:90]}** by {p['creator']}: {p['price']} cr, {p['buyers']} buyer{'s' if p['buyers'] != 1 else ''}. {reason}")
+    lines += ["", "Buyer counts are real, from the marketplace since noon."
+              + (f" Your own listings ({req['seller']}) are left out." if req["seller"] else
+                 " Tell me your seller name (\"I'm <name>\") and I'll leave your own listings out.")]
+    return "\n".join(lines)
+
+
 chat = Protocol(spec=chat_protocol_spec)
 
 
@@ -88,6 +134,8 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
         reply = HELP
     elif word == "csv":
         reply = "```csv\n" + to_csv(h) + "```"
+    elif BUY_ASK.search(text):
+        reply = pick_buys(text, h)
     elif word in ("summary", "json"):
         reply = "```json\n" + json.dumps(summary(h, now), indent=1) + "\n```"
     else:

@@ -5,7 +5,9 @@
 
 **Every listing, price and sale on the Winterhack marketplace since noon, updated every 2 minutes. Ask it anything.**
 
-Ask what's selling in the last 30 minutes, which price band gets the most buyers, what's crowded and what's empty, or how a listing like yours is doing. Answers cite the actual numbers and listing names.
+**What should I buy?** Tell it your project (and optionally your seller name and budget) and it picks 3 listings from 3 different sellers that your project would actually use, ranked by real sales, within your budget, leaving out your own listings. Example: *What should I buy? I'm myname, budget 20. Project: a trip-planning agent for weekend getaways.*
+
+Or ask what's selling in the last 30 minutes, which price band gets the most buyers, what's crowded and what's empty, or how a listing like yours is doing. Answers cite the actual numbers and listing names.
 
 Commands:
 - **summary**: the key numbers as JSON (totals, last 30 minutes, top sellers, buyers per listing by price band, by type, newest)

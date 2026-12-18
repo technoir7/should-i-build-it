@@ -5,6 +5,8 @@ afternoon fits in agent storage. Pure: no I/O.
 """
 import csv
 import io
+import math
+import re
 from datetime import datetime, timedelta
 
 BANDS = [("free", 0, 0), ("1-4", 1, 4), ("5", 5, 5), ("6-9", 6, 9), ("10+", 10, 10**9)]
@@ -21,7 +23,8 @@ def record(history, listings, ts):
     history["last_ts"] = ts
     for l in listings:
         e = known.setdefault(l["id"], {"series": []})
-        e.update(name=l["name"], creator=l["creator_label"], type=l["type"], price=l["price"],
+        e.update(name=l["name"], description=(l.get("description") or "")[:300],
+                 creator=l["creator_label"], type=l["type"], price=l["price"],
                  buyers=l["buyer_count"], points=l.get("points", 0), listed_at=l.get("created_at") or ts)
         point = [ts, l["buyer_count"], l["price"]]
         if not e["series"] or e["series"][-1][1:] != point[1:]:
@@ -89,3 +92,51 @@ def to_csv(history):
     for e in sorted(history["listings"].values(), key=lambda e: -e["points"]):
         w.writerow([e["name"], e["creator"], e["type"], e["price"], e["buyers"], e["points"], e["listed_at"]])
     return buf.getvalue()
+
+
+# --- "What should I buy?": the hackathon asks every team for 3 buys from 3 different sellers.
+PICKS = 3
+FILLER = {"the", "and", "for", "with", "your", "you", "that", "this", "from", "any", "what", "should", "buy", "want",
+          "need", "project", "agent", "agents", "credits", "budget", "into", "our", "are", "can", "its", "it's", "who"}
+
+
+def _words(text):
+    return set(re.findall(r"[a-z0-9]{3,}", text.lower())) - FILLER
+
+
+def shortlist(history, project, exclude_seller=None, budget=None, n=15):
+    """Listings worth considering, best first: matching words count double, real sales break ties."""
+    want = _words(project)
+    out = []
+    for id_, e in history["listings"].items():
+        if exclude_seller and e["creator"].lower() == exclude_seller.lower():
+            continue
+        if budget is not None and e["price"] > budget:
+            continue
+        overlap = len(want & _words(e["name"] + " " + e.get("description", "")))
+        out.append({"id": id_, **_row(e), "description": e.get("description", ""),
+                    "score": 2 * overlap + math.log1p(e["buyers"])})
+    return sorted(out, key=lambda c: -c["score"])[:n]
+
+
+def choose_buys(preferred_ids, candidates, budget=None):
+    """Up to 3 picks from 3 different sellers within the total budget: preferred order first, then by score."""
+    by_id = {c["id"]: c for c in candidates}
+    order = [by_id[i] for i in preferred_ids if i in by_id] + candidates
+    picks, sellers, spent = [], set(), 0
+    for c in order:
+        if len(picks) == PICKS:
+            break
+        if c["creator"] in sellers or c in picks or (budget is not None and spent + c["price"] > budget):
+            continue
+        picks.append(c)
+        sellers.add(c["creator"])
+        spent += c["price"]
+    return picks
+
+
+def parse_buy_request(text):
+    seller = re.search(r"\b(?:I'?m|I am|seller(?: label)?[:=]?)\s+@?([A-Za-z0-9_.-]+[A-Za-z0-9_])", text, re.I)
+    budget = re.search(r"budget\D{0,10}(\d+)|(\d+)\s*(?:credits?|cr)\b", text, re.I)
+    return {"project": text, "seller": seller.group(1) if seller else None,
+            "budget": int(budget.group(1) or budget.group(2)) if budget else None}

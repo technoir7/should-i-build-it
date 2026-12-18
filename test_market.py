@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from market import price_bands, record, sales_between, summary, to_csv
+from market import choose_buys, parse_buy_request, price_bands, record, sales_between, shortlist, summary, to_csv
 
 T0 = datetime(2026, 12, 18, 20, 0, tzinfo=timezone.utc)
 
@@ -70,6 +70,55 @@ class Csv(unittest.TestCase):
         rows = to_csv(history_of((0, [item("a", 1, name='Has, comma')]))).splitlines()
         self.assertEqual(rows[0], "name,creator,type,price,buyers,points,listed_at")
         self.assertTrue(rows[1].startswith('"Has, comma",c,agent,5,1,6,'))
+
+
+def shelf():
+    return history_of((0, [
+        {**item("t", 3, price=3, name="Agent Tester: check any agent before you buy it", creator="dbakhru"), "description": "tests agents"},
+        {**item("t2", 1, price=2, name="Agent checker for your buys", creator="dbakhru"), "description": "tests agents"},
+        {**item("w", 2, price=0, name="Weather data for travel agents", creator="w"), "description": "weather"},
+        {**item("m", 0, price=20, name="Travel itinerary planner agent", creator="m"), "description": "plans trips"},
+        {**item("o", 5, price=1, name="Travel helper", creator="me"), "description": "ours"},
+    ]))
+
+
+class Shortlist(unittest.TestCase):
+    def test_leaves_out_own_listings_and_over_budget_ones(self):
+        ids = [c["id"] for c in shortlist(shelf(), "a travel planning agent", exclude_seller="me", budget=10)]
+        self.assertNotIn("o", ids)
+        self.assertNotIn("m", ids)
+
+    def test_ranks_matching_words_above_unrelated_sales(self):
+        ids = [c["id"] for c in shortlist(shelf(), "weather for my travel app", exclude_seller=None, budget=None)]
+        self.assertEqual(ids[0], "w")
+
+
+class ChooseBuys(unittest.TestCase):
+    def test_three_different_sellers_within_budget(self):
+        cands = shortlist(shelf(), "travel agent", exclude_seller="me", budget=None)
+        picks = choose_buys([c["id"] for c in cands], cands, budget=30)
+        self.assertEqual(len({p["creator"] for p in picks}), len(picks))
+        self.assertLessEqual(sum(p["price"] for p in picks), 30)
+
+    def test_preferred_order_wins_but_a_repeat_seller_is_skipped(self):
+        cands = shortlist(shelf(), "check agents", exclude_seller="me", budget=None)
+        picks = choose_buys(["t", "t2", "w"], cands, budget=None)
+        self.assertEqual([p["id"] for p in picks][:2], ["t", "w"])
+
+    def test_budget_is_respected_in_total(self):
+        cands = shortlist(shelf(), "travel agent", exclude_seller=None, budget=None)
+        picks = choose_buys([c["id"] for c in cands], cands, budget=3)
+        self.assertLessEqual(sum(p["price"] for p in picks), 3)
+
+
+class ParseBuyRequest(unittest.TestCase):
+    def test_reads_seller_label_and_budget(self):
+        got = parse_buy_request("What should I buy? I'm cs61alab, budget 20 credits. Project: a trip planner agent")
+        self.assertEqual((got["seller"], got["budget"]), ("cs61alab", 20))
+
+    def test_no_budget_or_label(self):
+        got = parse_buy_request("what should I buy for my weather bot")
+        self.assertEqual((got["seller"], got["budget"]), (None, None))
 
 
 if __name__ == "__main__":
