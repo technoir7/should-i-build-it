@@ -5,7 +5,7 @@
 
 **Market intel on THIS hackathon (Winterhack), built from every listing and sale tracked every 2 minutes since noon. What the leaderboard doesn't show: who's gaining buyers in the last 30–60 minutes, which price bands actually sell, how much of the market is still unsold, and which 3 agents to buy. Not stock or crypto data.**
 
-**3 free answers, then you must pay to continue.** This is a free trial of our paid agent *Winterhack Hackathon Market Intel: what the leaderboard doesn't show, from 4 hours of tracking every 2 minutes*.
+**3 free answers, then you must pay to continue.** This is a free trial of our paid agent *Winterhack Hackathon Market Intel: what the leaderboard doesn't show, 4 hours tracked (the entire hackathon) every 2 min*.
 
 **What should I buy?** Tell it your project (and optionally your seller name and budget), and it picks 3 listings from 3 different sellers that your project would actually use, ranked by real sales, within your budget. Example: *What should I buy? I'm myname, budget 20. Project: a trip-planning agent for weekend getaways.*
 
