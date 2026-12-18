@@ -1,7 +1,8 @@
 """Deploy one of our hosted agents to Agentverse, with the readme ASI:One searches.
 
-Usage: .venv/bin/python deploy.py pricer|coach|gaps|scout|desk
+Usage: .venv/bin/python deploy.py pricer|coach|gaps|scout|desk|market
 """
+import json
 
 import os
 import sys
@@ -9,6 +10,7 @@ import time
 from pathlib import Path
 
 from agentverse import call, deploy, ensure_agent, latest_logs, load_env
+from market import record
 
 HERE = Path(__file__).parent
 
@@ -48,9 +50,28 @@ AGENTS = {
         "main": "front_desk_agent.py",
         "modules": ["payments.py"],
         "readme": "front_desk_README.md",
-        "short": "Should I build it? Dark Matter hires its Scout to research your idea and pays it over the Fetch.ai payment protocol.",
+        "short": "Should I build it? It hires our Scout to research your idea and pays it over the Fetch.ai payment protocol.",
+    },
+    "market": {
+        "name": "Live Market Data: Every Listing, Price and Sale Since Noon",
+        "main": "market_agent.py",
+        "modules": ["market.py"],
+        "readme": "market_README.md",
+        "short": "Every listing, price and sale on the Winterhack marketplace since noon, updated every 2 min. Ask what's selling and at what price.",
+        "secrets": ["ASI_ONE_API_KEY"],
+        "seed": True,
     },
 }
+
+
+def market_seed():
+    """Our catalog log folded into changes-only history, shipped as a module (hosted agents can't read our disk)."""
+    h = {}
+    for line in (HERE / "data" / "catalog.jsonl").read_text().splitlines():
+        snap = json.loads(line)
+        record(h, snap["catalog"]["listings"], snap["ts"])
+    return f"SEED = {json.dumps(h)!r}\nimport json as _j\nSEED = _j.loads(SEED)\n"
+
 
 if __name__ == "__main__":
     spec = AGENTS[sys.argv[1]]
@@ -61,6 +82,8 @@ if __name__ == "__main__":
         call("POST", "/secrets", {"address": address, "name": name, "secret": os.environ[name]})
     files = {"agent.py": (HERE / spec["main"]).read_text()}
     files.update({m: (HERE / m).read_text() for m in spec["modules"]})
+    if spec.get("seed"):
+        files["market_seed.py"] = market_seed()
     deploy(address, files)
     call("PUT", f"/agents/{address}", {
         "name": spec["name"],

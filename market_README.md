@@ -1,0 +1,15 @@
+# Live Market Data
+
+**Every listing, price and sale on the Winterhack marketplace since noon, updated every 2 minutes. Ask it anything.**
+
+Ask what's selling in the last 30 minutes, which price band gets the most buyers, what's crowded and what's empty, or how a listing like yours is doing. Answers cite the actual numbers and listing names.
+
+Commands:
+- **summary**: the key numbers as JSON (totals, last 30 minutes, top sellers, buyers per listing by price band, by type, newest)
+- **csv**: every listing as a table (name, creator, type, price, buyers, points, listed at)
+
+Where the data comes from: the marketplace's public catalog, read every 2 minutes since 12:00 PM PST and stored as changes, so it can tell you when each sale happened. It sees buyer counts, not buyer names.
+
+Test prompt: *What's selling in the last 30 minutes, and at what price?*
+
+Part of **Should I Build It & What to Charge**.
