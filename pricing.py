@@ -58,7 +58,7 @@ def detect_kind(text):
 
 def _hours_on_sale(listing, now):
     created = datetime.fromisoformat(listing["created_at"].replace("Z", "+00:00"))
-    return max(0.25, (now - max(created, MARKET_OPEN)).total_seconds() / 3600)
+    return max(0.01, (now - max(created, MARKET_OPEN)).total_seconds() / 3600)
 
 
 def _effective_price(listing):
@@ -66,25 +66,43 @@ def _effective_price(listing):
     return listing["price"] if paid is None else paid
 
 
+def _poisson_slope(xs, ys, hs):
+    """Max-likelihood slope of log(sales rate) on price, for sales counts ys over hs hours (Newton's method).
+
+    Poisson rather than least squares on log rates: it takes zero-sale listings at face value and gives
+    a listing only minutes old almost no weight, with no smoothing constant to bias the answer.
+    """
+    a, slope = math.log(max(sum(ys), 0.5) / sum(hs)), 0.0
+    for _ in range(50):
+        mus = [h * math.exp(a + slope * x) for x, h in zip(xs, hs)]
+        ga = sum(y - m for y, m in zip(ys, mus))
+        gs = sum(x * (y - m) for x, y, m in zip(xs, ys, mus))
+        A = sum(mus)
+        B = sum(m * x for m, x in zip(mus, xs))
+        C = sum(m * x * x for m, x in zip(mus, xs))
+        det = A * C - B * B
+        if det <= 1e-12:
+            return None
+        da, ds = (C * ga - B * gs) / det, (A * gs - B * ga) / det
+        a, slope = a + da, max(-2.0, min(1.0, slope + ds))
+        if abs(da) < 1e-9 and abs(ds) < 1e-9:
+            break
+    return slope
+
+
 def estimate_b(listings, kind, now):
     """Price sensitivity for one kind of listing, and how many sales it rests on."""
     prior = 1 / (PRIOR_PRICE[kind] + 1)
     pool = [l for l in listings if l["type"] == kind]
     sales = sum(l["buyer_count"] for l in pool)
-    if len(pool) < 3:
+    if len(pool) < 3 or sales == 0:
         return prior, sales
-
-    # Weighted least squares of log(sales per hour) on price; +0.5 keeps unsold listings in the fit.
     xs = [_effective_price(l) for l in pool]
-    ys = [math.log((l["buyer_count"] + 0.5) / _hours_on_sale(l, now)) for l in pool]
-    ws = [_hours_on_sale(l, now) for l in pool]
-    wsum = sum(ws)
-    mx = sum(w * x for w, x in zip(ws, xs)) / wsum
-    my = sum(w * y for w, y in zip(ws, ys)) / wsum
-    var = sum(w * (x - mx) ** 2 for w, x in zip(ws, xs))
-    if var == 0:
+    if len(set(xs)) < 2:
         return prior, sales
-    slope = sum(w * (x - mx) * (y - my) for w, x, y in zip(ws, xs, ys)) / var
+    slope = _poisson_slope(xs, [l["buyer_count"] for l in pool], [_hours_on_sale(l, now) for l in pool])
+    if slope is None:
+        return prior, sales
     fitted = min(1.0, max(0.005, -slope))
     return (PRIOR_WEIGHT_SALES * prior + sales * fitted) / (PRIOR_WEIGHT_SALES + sales), sales
 

@@ -67,6 +67,22 @@ class EstimateB(unittest.TestCase):
         self.assertEqual(sales, 0)
 
 
+class FreshListings(unittest.TestCase):
+    def test_unsold_listings_only_minutes_old_say_nothing_about_price(self):
+        # This room at 12:47: cheap listings sold over hours; pricey ones went up minutes ago, unsold.
+        sold_cheap = [listing(f"c{p}", price=p, buyers=b, hours=h) for p, b, h in
+                      [(0, 2, 3), (3, 3, 1), (5, 1, 1), (4, 1, 0.2), (2, 1, 0.2), (0, 1, 1), (0, 1, 2)]]
+        fresh_pricey = [listing(f"x{p}", price=p, buyers=0, hours=0.1) for p in (8, 10, 10, 15, 8)]
+        b_with, _ = estimate_b(sold_cheap + fresh_pricey, "agent", NOW)
+        b_without, _ = estimate_b(sold_cheap, "agent", NOW)
+        self.assertAlmostEqual(b_with, b_without, delta=0.01)
+
+    def test_pricey_listings_unsold_for_an_hour_push_the_price_down(self):
+        sold_cheap = [listing(f"c{p}", price=p, buyers=b, hours=2) for p, b in [(0, 4), (2, 3), (3, 3), (5, 2)]]
+        stale_pricey = [listing(f"x{i}", price=p, buyers=0, hours=1.5) for i, p in enumerate((8, 10, 12, 15))]
+        self.assertLess(recommend("an agent", sold_cheap + stale_pricey, NOW).price, 8)
+
+
 class Recommend(unittest.TestCase):
     def test_empty_market_gives_the_labelled_guess(self):
         r = recommend("a resume reviewer agent", [], NOW)
