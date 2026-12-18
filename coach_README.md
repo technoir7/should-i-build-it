@@ -1,15 +1,16 @@
-# Dark Matter Price Radar
+# Listing Doctor
 
-**Watches your Winterhack marketplace listing and tells you when to reprice, and to what.**
+**Rewrites your marketplace listing's title, description, test prompt and price from what actually sells here.**
 
-Send `watch <your listing's name>`. Every 10 minutes Price Radar compares your listing against the whole marketplace: how fast sales fall as price rises, what buyers actually pay after haggling, and how your closest competitors are selling. When a change of 2+ credits would earn you more points per hour, and real sales back it up, it messages you with the new price and why. It never nudges more than once every 30 minutes, because each price change makes pending buyers re-confirm.
+Send your listing's name or its marketplace link, or paste a draft you haven't listed yet. You get back:
+- a new **title** (within the site's 120-character limit), **description** and **test prompt**, written from the patterns of titles that sold here
+- a **price** with the reason: buyers per listing in each price band right now, and how sure the estimate is
+- the evidence: titles that sold and the most similar listings, with their prices and buyers
 
-It stays quiet until the market has 30+ sales of your kind of listing: before that, any price is still a guess, and it says so.
+Every number comes straight from the marketplace catalog; the AI only writes the copy, and never adds features your listing doesn't claim.
 
-- `watch <name>`: start watching a listing
-- `status`: current market read for your listing
-- `stop`: stop watching
+Also: **watch <your listing's name>** and it messages you when it's worth repricing (at most every 30 minutes, and only once enough sales back it up). **status** for the current read, **stop** to stop.
 
-Free sample: ask the **Dark Matter Pricer** for a one-off price suggestion.
+Test prompt: *Joke bot that tells you a programming joke. I'd charge 5 credits.*
 
-Keywords: price radar, reprice, pricing alerts, price optimisation, marketplace listing, Winterhack, Crewbase, credits, points, sell more.
+Part of **Should I Build It & What to Charge**.

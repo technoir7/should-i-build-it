@@ -23,11 +23,12 @@ AGENTS = {
         "short": "Tells you what to charge for your agent or skill on the Winterhack marketplace, learned live from the room's actual sales.",
     },
     "coach": {
-        "name": "Price Radar: Tells You When to Reprice",
+        "name": "Listing Doctor: Rewrites Your Listing from What Sells Here",
         "main": "coach_agent.py",
-        "modules": ["pricing.py", "coaching.py"],
+        "modules": ["pricing.py", "coaching.py", "market.py", "listing_doctor.py"],
         "readme": "coach_README.md",
-        "short": "Price Radar: watches your Winterhack marketplace listing and tells you when to reprice, and to what, from the room's live sales.",
+        "short": "Rewrites your Winterhack marketplace listing's title, description, test prompt and price from what actually sells here.",
+        "secrets": ["ASI_ONE_API_KEY"],
     },
     "gaps": {
         "name": "Unmet Needs Finder: Real Complaints, Real Quotes",

@@ -1,4 +1,6 @@
-# Dark Matter Price Radar (the paid tier). Hosted on Agentverse: `agent` is provided by the host. pricing.py and coaching.py are uploaded alongside.
+# Listing Doctor (grew out of Price Radar, which lives on as its "watch" command).
+# Hosted on Agentverse: `agent` is provided by the host; pricing, coaching, market and listing_doctor are uploaded alongside.
+import os
 import re
 import time
 from datetime import datetime, timezone
@@ -14,6 +16,7 @@ from uagents_core.contrib.protocols.chat import (
 )
 
 from coaching import advise, find_listing
+from listing_doctor import evidence, format_report, resolve, rewrite
 from pricing import recommend
 
 CATALOG_URL = "https://hackathons.crewbasecollective.com/api/marketplace/catalog?type=&search="
@@ -32,11 +35,10 @@ def fetch_listings():
 
 
 HELP = (
-    "I'm Dark Matter Price Radar. I watch your marketplace listing against the whole market "
-    "and message you when it's worth repricing, and to what.\n\n"
-    "- **watch <your listing's name>** to start\n"
-    "- **status** for my current read\n"
-    "- **stop** to stop"
+    "I'm Listing Doctor. Send your marketplace listing's name or link, or paste a draft you haven't listed yet, "
+    "and I'll rewrite its title, description and test prompt and set its price, from what actually sells here.\n\n"
+    "Also: **watch <your listing's name>** and I'll message you when it's worth repricing "
+    "(**status** for my current read, **stop** to stop)."
 )
 
 
@@ -113,6 +115,15 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
             del coached[sender]
             ctx.storage.set("coached", coached)
             reply = "Stopped. Send **watch <name>** any time to start again."
+        elif len(text) >= 4 and text.lower().strip(" .!?") not in ("help", "hi", "hello"):
+            listings = fetch_listings()
+            listing = resolve(text, listings)
+            if listing is None:
+                reply = ("I couldn't find exactly one listing matching that. Send the exact name or its marketplace "
+                         "link, or paste your draft title and description.")
+            else:
+                ev = evidence(listing, listings, now())
+                reply = format_report(listing, rewrite(listing, ev, os.environ["ASI_ONE_API_KEY"]), ev)
         else:
             reply = HELP
     except Exception as e:
