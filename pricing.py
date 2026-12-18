@@ -1,0 +1,126 @@
+"""Pricer core: what should a marketplace listing charge? Pure functions, no I/O.
+
+Demand model: a listing's sales per hour fall by a factor e^(-b) per extra credit.
+Points per hour = buyers * (1 + credits), which peaks at p = 1/b - 1.
+b is learned across listings of the same kind, shrunk toward a prior until
+enough sales exist to trust it.
+"""
+
+import math
+import re
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+# Sales could not happen before the marketplace opened, even for listings made earlier.
+MARKET_OPEN = datetime(2026, 12, 18, 20, 0, tzinfo=timezone.utc)  # 12:00 PM PST
+# Starting guesses from the organisers' sample prices (PLAN.md): 10-15 for an agent, a bit less for a skill.
+PRIOR_PRICE = {"agent": 12, "skill": 9}
+# How many sales the prior is worth: until the room has made about this many, the guess dominates.
+PRIOR_WEIGHT_SALES = 20
+# Every builder starts with 100 credits and needs 2+ purchases, so prices above this price out the room.
+MAX_PRICE = 50
+
+STOPWORDS = {
+    "the", "and", "that", "for", "your", "with", "you", "this", "from", "are", "can", "what",
+    "agent", "skill", "should", "charge", "price", "selling", "sell", "credits", "credit", "how", "much",
+}
+
+
+@dataclass
+class Recommendation:
+    price: int
+    kind: str
+    b: float
+    sales_seen: int
+    confidence: str
+    comparables: list = field(default_factory=list)
+
+
+def optimal_price(b):
+    """Credits that maximise points per hour when each credit loses a fraction b of buyers."""
+    best = max(0.0, 1 / b - 1)
+    # Prices are whole credits: take whichever neighbour of the continuous optimum earns more.
+    points = lambda p: (1 + p) * math.exp(-b * p)
+    return min(MAX_PRICE, max(math.floor(best), math.ceil(best), key=points))
+
+
+def paid_per_sale(listing):
+    """Average credits actually paid per sale, after haggling: points = buyers + credits paid."""
+    buyers = listing["buyer_count"]
+    if not buyers:
+        return None
+    return (listing["points"] - buyers) / buyers
+
+
+def detect_kind(text):
+    return "skill" if re.search(r"\b(skill|mcp)\b", text, re.I) else "agent"
+
+
+def _hours_on_sale(listing, now):
+    created = datetime.fromisoformat(listing["created_at"].replace("Z", "+00:00"))
+    return max(0.25, (now - max(created, MARKET_OPEN)).total_seconds() / 3600)
+
+
+def _effective_price(listing):
+    paid = paid_per_sale(listing)
+    return listing["price"] if paid is None else paid
+
+
+def estimate_b(listings, kind, now):
+    """Price sensitivity for one kind of listing, and how many sales it rests on."""
+    prior = 1 / (PRIOR_PRICE[kind] + 1)
+    pool = [l for l in listings if l["type"] == kind]
+    sales = sum(l["buyer_count"] for l in pool)
+    if len(pool) < 3:
+        return prior, sales
+
+    # Weighted least squares of log(sales per hour) on price; +0.5 keeps unsold listings in the fit.
+    xs = [_effective_price(l) for l in pool]
+    ys = [math.log((l["buyer_count"] + 0.5) / _hours_on_sale(l, now)) for l in pool]
+    ws = [_hours_on_sale(l, now) for l in pool]
+    wsum = sum(ws)
+    mx = sum(w * x for w, x in zip(ws, xs)) / wsum
+    my = sum(w * y for w, y in zip(ws, ys)) / wsum
+    var = sum(w * (x - mx) ** 2 for w, x in zip(ws, xs))
+    if var == 0:
+        return prior, sales
+    slope = sum(w * (x - mx) * (y - my) for w, x, y in zip(ws, xs, ys)) / var
+    fitted = min(1.0, max(0.005, -slope))
+    return (PRIOR_WEIGHT_SALES * prior + sales * fitted) / (PRIOR_WEIGHT_SALES + sales), sales
+
+
+def _words(text):
+    words = (w.rstrip("s") for w in re.findall(r"[a-z]{3,}", text.lower()))
+    return {w for w in words if w not in STOPWORDS}
+
+
+def _similar(query, listings, kind, k=5):
+    q = _words(query)
+
+    def score(l):
+        w = _words(l["name"] + " " + l.get("description", ""))
+        return len(q & w) / len(q | w) if q | w else 0
+
+    ranked = sorted(listings, key=lambda l: (score(l), l["type"] == kind, l["buyer_count"]), reverse=True)
+    matches = [l for l in ranked if score(l) > 0]
+    return (matches or [l for l in ranked if l["type"] == kind])[:k]
+
+
+def _confidence(sales):
+    if sales == 0:
+        return "guess"
+    return "low" if sales < 10 else "medium" if sales < 50 else "high"
+
+
+def recommend(query, listings, now):
+    kind = detect_kind(query)
+    b, sales = estimate_b(listings, kind, now)
+    price = PRIOR_PRICE[kind] if sales == 0 else optimal_price(b)
+    return Recommendation(
+        price=price,
+        kind=kind,
+        b=b,
+        sales_seen=sales,
+        confidence=_confidence(sales),
+        comparables=_similar(query, listings, kind),
+    )
