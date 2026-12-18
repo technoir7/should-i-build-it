@@ -1,7 +1,7 @@
 import unittest
 from datetime import timedelta
 
-from reprice import MIN_STEP, decide
+from reprice import MIN_STEP, decide, last_changes, mark_applied
 from test_pricing import NOW, listing
 
 
@@ -57,6 +57,15 @@ class Decide(unittest.TestCase):
         d = decide(ours(3), MARKET + [ours(3)], **self.args)
         for k in ("listing_id", "old", "new", "confidence", "sales_seen", "reason"):
             self.assertIn(k, d)
+
+
+class Applied(unittest.TestCase):
+    def test_only_the_latest_rounds_changes_for_named_listings_count(self):
+        lines = [{"ts": "1", "listing_id": "a", "action": "change", "sales_seen": 5, "applied": False},
+                 {"ts": "2", "listing_id": "a", "action": "change", "sales_seen": 9, "applied": False},
+                 {"ts": "2", "listing_id": "b", "action": "change", "sales_seen": 9, "applied": False},
+                 {"ts": "2", "listing_id": "c", "action": "hold", "sales_seen": 9, "applied": False}]
+        self.assertEqual(last_changes(mark_applied(lines, {"a", "c"})), {"a": {"ts": "2", "sales_seen": 9}})
 
 
 if __name__ == "__main__":

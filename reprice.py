@@ -2,8 +2,8 @@
 
 `decide` is pure: one listing, the catalog, and what we know about pending requests and the last change.
 The round itself (reading the catalog, checking requests, editing on the site) happens at the edge.
-Usage: .venv/bin/python reprice.py   prints this round's decisions as JSON lines and appends them to
-data/price_changes.jsonl (a "change" is logged as planned; the site edit follows only if nothing is pending).
+Usage: .venv/bin/python reprice.py [pending ids]   prints this round's decisions as JSON lines and appends them to
+data/price_changes.jsonl (a "change" is logged as planned). After the site edits: reprice.py applied id1,id2
 """
 
 import json
@@ -47,10 +47,21 @@ def last_changes(lines):
     return out
 
 
+def mark_applied(lines, ids):
+    """After the site edits succeed: flag this round's planned changes for these listings as applied."""
+    latest = max(d["ts"] for d in lines)
+    return [{**d, "applied": True} if d["ts"] == latest and d["listing_id"] in ids and d["action"] == "change" else d
+            for d in lines]
+
+
 if __name__ == "__main__":
     import sys
     import urllib.request
 
+    if len(sys.argv) > 2 and sys.argv[1] == "applied":
+        lines = [json.loads(x) for x in LOG.read_text().splitlines()]
+        LOG.write_text("".join(json.dumps(d) + "\n" for d in mark_applied(lines, set(sys.argv[2].split(",")))))
+        sys.exit(0)
     pending = set(sys.argv[1].split(",")) if len(sys.argv) > 1 and sys.argv[1] else set()
     req = urllib.request.Request("https://hackathons.crewbasecollective.com/api/marketplace/catalog?type=&search=",
                                  headers={"User-Agent": "dark-matter-reprice"})
