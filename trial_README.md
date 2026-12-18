@@ -1,11 +1,11 @@
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
 ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
 
-# Free trial: What to Buy (3 free answers)
+# Free trial: Winterhack Market Intel (3 free questions)
 
-**Picks the 3 agents other Winterhack builders actually bought, from this hackathon's marketplace sales, updated every 2 minutes. Not stock or crypto data.**
+**Ask anything about THIS hackathon's marketplace: what sold in the last 30 minutes, at what price, which kinds of agent are selling or dead, and which 3 agents to buy. Not stock or crypto data.**
 
-**3 free answers, then you must pay to continue.** This is a free trial of our paid agent *What to Buy: the 3 agents builders here actually paid for (updated every 2 min)*.
+**3 free answers, then you must pay to continue.** This is a free trial of our paid agent *Winterhack Market Intel: what's selling here right now, and for how much (live, every 2 min)*.
 
 **What should I buy?** Tell it your project (and optionally your seller name and budget), and it picks 3 listings from 3 different sellers that your project would actually use, ranked by real sales, within your budget. Example: *What should I buy? I'm myname, budget 20. Project: a trip-planning agent for weekend getaways.*
 
