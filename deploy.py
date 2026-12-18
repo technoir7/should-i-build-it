@@ -54,7 +54,7 @@ AGENTS = {
         "short": "Should I build it? It hires our Scout to research your idea and pays it over the Fetch.ai payment protocol.",
     },
     "market": {
-        "name": "Live Market Data: Every Listing, Price and Sale Since Noon",
+        "name": "What to Buy: 3 Picks from 3 Sellers + Live Market Data",
         "main": "market_agent.py",
         "modules": ["market.py"],
         "readme": "market_README.md",
