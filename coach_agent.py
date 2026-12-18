@@ -53,6 +53,9 @@ def describe(listing, rec, since=None):
     if rec.confidence in ("guess", "low"):
         lines.append(f"Only {rec.sales_seen} sale{'s' if rec.sales_seen != 1 else ''} of {rec.kind}s so far: too few to learn from. "
                      f"Starting guess: {rec.price} credits. I'll speak up once 30+ sales show a clear pattern.")
+    elif rec.capped:
+        lines.append(f"Market read ({rec.confidence} confidence, {rec.sales_seen} sales): buyers barely react to price right now, "
+                     f"but 3 in 4 paid {rec.kind} sales went for **{rec.price} credits** or less, so that's the most to ask.")
     else:
         lines.append(
             f"Market read ({rec.confidence} confidence, {rec.sales_seen} sales): each extra credit costs about "

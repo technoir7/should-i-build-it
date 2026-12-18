@@ -22,8 +22,8 @@ class Advise(unittest.TestCase):
         self.assertGreater(rec.price, 5)
 
     def test_silent_when_already_close(self):
-        # This market's best price is 1/0.03 - 1, about 32; sell at the rate it predicts there.
-        p = 33
+        # The curve's optimum here is about 32, but 3 in 4 paid sales went for 24 or less, so 24 is the most to ask.
+        p = 24
         close = with_id(listing("Meeting notes to tasks", price=p, buyers=round(300 * math.exp(-0.03 * p))), "mine")
         self.assertIsNone(advise(close, PRICE_BLIND + [close], NOW, last_nudge_at=None))
 

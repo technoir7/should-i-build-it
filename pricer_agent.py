@@ -52,6 +52,10 @@ def format_reply(rec, planned):
             "Why: too few sales yet to learn from, so this is mostly the starting guess. "
             "The organisers' sample prices put most items at 10–15 credits, a bit less for skills."
         )
+    elif rec.capped:
+        lines.append(f"Why: {rec.kind}s here sell at all prices right now (each extra credit costs only about {lost}% of buyers), "
+                     f"so the curve alone would say charge as much as you like. But 3 in 4 paid {rec.kind} sales here went for "
+                     f"{rec.price} credits or less, so that's the most to ask.")
     else:
         lines.append(
             f"Why: across {rec.kind}s on the marketplace, each extra credit costs about {lost}% of buyers. "

@@ -106,5 +106,22 @@ class Recommend(unittest.TestCase):
         self.assertEqual(recommend("an agent", market, NOW).confidence, "high")
 
 
+class PaidCeiling(unittest.TestCase):
+    # When buyers stop reacting to price, the curve says "charge the maximum"; real payments say otherwise.
+    def flat_market(self):
+        cheap = [listing(f"c{i}", p, 0) for i, p in enumerate([0, 1, 2, 3] * 5)]
+        paid = [listing(f"p{i}", p, 2) for i, p in enumerate([3, 4, 5, 6, 8, 8, 8, 10, 15, 99])]
+        return cheap + paid
+
+    def test_never_recommends_more_than_three_in_four_paid_sales_went_for(self):
+        rec = recommend("an agent", self.flat_market(), NOW, kind="agent")
+        self.assertLessEqual(rec.price, 10)
+        self.assertTrue(rec.capped)
+
+    def test_no_cap_with_too_few_paid_sales_to_say(self):
+        few = [listing("a", 0, 1), listing("b", 5, 0), listing("c", 3, 1)]
+        self.assertFalse(recommend("an agent", few, NOW, kind="agent").capped)
+
+
 if __name__ == "__main__":
     unittest.main()

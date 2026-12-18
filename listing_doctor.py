@@ -112,7 +112,9 @@ def format_report(listing, rw, ev):
     lines = [
         f"Here's a rewrite of {head}, from {ev['listings']} listings and {ev['sales']} sales on this marketplace.", "",
         f"**Title:** {rw['title']}", "", f"**Description:** {rw['description']}", "", f"**Test prompt:** {rw['test_prompt']}", "",
-        f"**Price: {rec.price} credits** ({sure}).",
+        f"**Price: {rec.price} credits** ({sure})."
+        + (f" Buyers here barely react to price right now, but 3 in 4 paid {rec.kind} sales went for {rec.price} or less, "
+           "so that's the most to ask." if rec.capped else ""),
         "Buyers per listing by price right now: " + "; ".join(_band_line(b) for b in ev["bands"]) + ".",
         "Points = buyers × (1 + price), so a price that keeps buyers coming beats a high one with none.", "",
         "**Titles that sold here:**",

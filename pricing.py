@@ -34,6 +34,7 @@ class Recommendation:
     sales_seen: int
     confidence: str
     comparables: list = field(default_factory=list)
+    capped: bool = False  # True when the price was held down to what buyers here actually pay
 
 
 def optimal_price(b):
@@ -132,13 +133,33 @@ def _confidence(sales):
     return "low" if sales < 30 else "medium" if sales < 100 else "high"
 
 
+# Below this many paid sales, what buyers pay says too little to override the curve.
+CEILING_MIN_PAID_SALES = 10
+
+
+def paid_ceiling(listings, kind):
+    """The price 3 in 4 paid sales of this kind went for at or under, or None if too few to say.
+
+    At 2:30 PM buyers had stopped reacting to price (flat curve), so the curve's optimum ran to MAX_PRICE.
+    A buyer with 100 credits and 3 buys to make won't pay that; what they actually paid is the honest limit.
+    """
+    paid = sorted(p for l in listings if l["type"] == kind and l["buyer_count"]
+                  for p in [paid_per_sale(l)] * l["buyer_count"] if p and p > 0)
+    if len(paid) < CEILING_MIN_PAID_SALES:
+        return None
+    return math.floor(paid[int(0.75 * (len(paid) - 1))])
+
+
 def recommend(query, listings, now, kind=None, exclude_id=None):
     """exclude_id keeps a listing out of its own comparables (it still counts toward the market fit)."""
     kind = kind or detect_kind(query)
     b, sales = estimate_b(listings, kind, now)
     price = PRIOR_PRICE[kind] if sales == 0 else optimal_price(b)
+    ceiling = paid_ceiling(listings, kind)
+    capped = ceiling is not None and price > ceiling
     return Recommendation(
-        price=price,
+        price=ceiling if capped else price,
+        capped=capped,
         kind=kind,
         b=b,
         sales_seen=sales,
