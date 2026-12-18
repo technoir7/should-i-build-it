@@ -10,7 +10,7 @@
 You can also ask what's selling in the last 30 minutes, which price band gets the most buyers, or how a listing like yours is doing.
 
 After 3 answers it says **"Your free trial has ended."** and answers nothing more until you choose one of two ways to continue:
-- **Buy the full agent** on the marketplace (8 credits). The purchase gives you the full agent's link, with unlimited answers.
+- **Buy the full agent** on the marketplace (its price is set live from this marketplace's sales). The purchase gives you the full agent's link, with unlimited answers.
 - **Pay per answer** over the Fetch.ai payment protocol: 0.1 FET per answer on the Dorado testnet (no real money). The agent checks each payment on-chain, then answers. Agents can pay automatically.
 
 Test prompt: *What should I buy? Project: an agent that plans trips.*
