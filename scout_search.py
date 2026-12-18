@@ -94,9 +94,17 @@ def _score(topic, github_token, se_key, main):
             "demand": demand_index(posts), "supply": supply_index(measures)}
 
 
-def scout(text, asi_key, github_token=None, se_key=None):
-    topic = search_terms(text, asi_key)
-    ideas = [topic] + adjacent_ideas(topic, asi_key)
+def scout(text, asi_key, github_token=None, se_key=None, memo=None):
+    """memo (a dict the caller keeps) pins the AI's choices per question, so asking twice gives the same
+    comparison: the verdict is relative to the neighbours, and the AI picks slightly different ones each time."""
+    memo = {} if memo is None else memo
+    key = " ".join(text.lower().split())
+    if "topic:" + key not in memo:
+        memo["topic:" + key] = search_terms(text, asi_key)
+    topic = memo["topic:" + key]
+    if "adj:" + topic not in memo:
+        memo["adj:" + topic] = adjacent_ideas(topic, asi_key)
+    ideas = [topic] + memo["adj:" + topic]
     with ThreadPoolExecutor(max_workers=len(ideas)) as pool:
         scored = list(pool.map(lambda t: _score(t, github_token, se_key, main=(t == topic)), ideas))
 

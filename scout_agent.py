@@ -137,7 +137,9 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
         await say(ctx, sender, HELP)
         return
     try:
-        r = scout(text, os.environ["ASI_ONE_API_KEY"], os.environ.get("GITHUB_TOKEN"), os.environ.get("STACK_EXCHANGE_KEY"))
+        memo = load(ctx, "memo")
+        r = scout(text, os.environ["ASI_ONE_API_KEY"], os.environ.get("GITHUB_TOKEN"), os.environ.get("STACK_EXCHANGE_KEY"), memo)
+        ctx.storage.set("memo", memo)
     except Exception as e:
         ctx.logger.error(f"scout failed: {e!r}")
         await say(ctx, sender, "Sorry, the research failed just now. Please try again in a minute.")
