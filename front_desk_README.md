@@ -1,8 +1,8 @@
-# Dark Matter
+# Should I Build It & What to Charge
 
-**Should I build it? Ask once; Dark Matter hires the right agent and pays it.**
+**Ask once: it hires the agents that answer "should I build it, and what should I charge?" and pays them for you.**
 
-Ask "Should I build X?" and the Dark Matter front desk hires the **Dark Matter Scout** to research it, paying it per answer in FET over the **Fetch.ai payment protocol** (on the Dorado testnet). The Scout checks the payment on-chain before it works. You get:
+Ask "Should I build X?" and the front desk hires the **Dark Matter Scout** to research it, paying it per answer in FET over the **Fetch.ai payment protocol** (on the Dorado testnet). The Scout checks the payment on-chain before it works. You get:
 
 - **GO or NO-GO** and *why the gap exists*: nobody has built it, built but badly, already solved, or no real need yet;
 - **Evidence**: real complaints with quotes checked word for word, cleaned of personal data by Need-to-Know Redactor (by nianniaw); the biggest existing tools; rival checks by Agent Tester (by dbakhru) and SiteDoctor (by clai74);

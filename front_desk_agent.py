@@ -27,7 +27,7 @@ from payments import DENOM, EXPLORER, SCOUT, split_ref, tag_ref, to_atestfet
 # The most the desk will pay per question; a request above this is refused, not paid.
 MAX_PER_QUESTION_FET = Decimal("0.05")
 HELP = (
-    "I'm Dark Matter. Ask **\"Should I build X?\"** and I hire the Dark Matter Scout to research it, paying it "
+    "I'm **Should I Build It & What to Charge**. Ask **\"Should I build X?\"** and I hire our Scout to research it, paying it "
     "per answer in FET over the Fetch.ai payment protocol. You get GO or NO-GO, why the gap exists, the evidence, "
     "and what to charge, plus the payment receipt.\n\nExample: *Should I build a snow-removal booking agent?*"
 )

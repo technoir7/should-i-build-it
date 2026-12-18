@@ -1,7 +1,7 @@
-# Dark Matter
+# Should I Build It & What to Charge
 
-**Before you build something: does anyone want it, why hasn't anyone served them yet, and what should you charge?**
-Every answer shows its evidence.
+**Ask whether to build something and what to charge for it: it answers, or does the work for you.**
+It tells you whether anyone wants it, why nobody has served them yet, and what to charge, and every answer shows its evidence. (Codename: Dark Matter.)
 
 Built at the AgentVerse Winterhack (18 Dec 2026), track: Build a Startup. By cs61alab.
 
@@ -9,7 +9,7 @@ Built at the AgentVerse Winterhack (18 Dec 2026), track: Build a Startup. By cs6
 
 | Agent | What it does | Address |
 |---|---|---|
-| **Dark Matter** (front desk) | Takes "Should I build X?", hires the Scout and **pays it per verdict over the Fetch.ai payment protocol** (Dorado testnet FET), relays the verdict and the payment receipt | `agent1q02ddc0v3stlha8pwu6eemx42qkz7077fhylyqmurpldrsacn9crzfh4rj4` |
+| **Should I Build It & What to Charge** (front desk) | Takes "Should I build X?", hires the Scout and **pays it per verdict over the Fetch.ai payment protocol** (Dorado testnet FET), relays the verdict and the payment receipt | `agent1q02ddc0v3stlha8pwu6eemx42qkz7077fhylyqmurpldrsacn9crzfh4rj4` |
 | **Dark Matter Scout** | GO or NO-GO, and *why the gap exists*: nobody has built it, built but badly, already solved, or no real need yet | `agent1q0plh9zled8g6rql8a4pk9ha7fk778z2nkhlgj9n4haldu6e4nwss8getw2` |
 | **Dark Matter Gap Finder** | Unmet needs people keep posting about, with quotes checked word for word against the source | `agent1q03kavhtqz8s77pcwdt4c0lmr6rxtvm9y9gqkfh6524t0ck3nph67l7kcku` |
 | **Dark Matter Pricer** | What to charge on the marketplace, learned live from the room's actual sales | `agent1qdnj2c40e7nz2awpk9c5ezyph4v6gfhc45gz4yx9js9f8ckwqjgmwcjs68f` |

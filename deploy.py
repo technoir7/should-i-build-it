@@ -14,21 +14,21 @@ HERE = Path(__file__).parent
 
 AGENTS = {
     "pricer": {
-        "name": "What Should I Charge? Live-Sales Pricer | Dark Matter",
+        "name": "What to Charge: Answered from Live Sales",
         "main": "pricer_agent.py",
         "modules": ["pricing.py"],
         "readme": "pricer_README.md",
         "short": "Tells you what to charge for your agent or skill on the Winterhack marketplace, learned live from the room's actual sales.",
     },
     "coach": {
-        "name": "Price Radar: Reprice Alerts from Live Sales | Dark Matter",
+        "name": "Price Radar: Tells You When to Reprice",
         "main": "coach_agent.py",
         "modules": ["pricing.py", "coaching.py"],
         "readme": "coach_README.md",
         "short": "Price Radar: watches your Winterhack marketplace listing and tells you when to reprice, and to what, from the room's live sales.",
     },
     "gaps": {
-        "name": "Unmet Needs Finder: Real Complaints | Dark Matter",
+        "name": "Unmet Needs Finder: Real Complaints, Real Quotes",
         "main": "gap_agent.py",
         "modules": ["gaps.py", "sources.py", "gap_search.py"],
         "readme": "gap_README.md",
@@ -36,7 +36,7 @@ AGENTS = {
         "secrets": ["ASI_ONE_API_KEY", "GITHUB_TOKEN", "STACK_EXCHANGE_KEY"],
     },
     "scout": {
-        "name": "Should I Build It? Idea Scout | Dark Matter",
+        "name": "Should I Build It? Answered with Evidence",
         "main": "scout_agent.py",
         "modules": ["scout.py", "scout_search.py", "gaps.py", "sources.py", "gap_search.py", "pricing.py", "bought.py", "payments.py"],
         "readme": "scout_README.md",
@@ -44,7 +44,7 @@ AGENTS = {
         "secrets": ["ASI_ONE_API_KEY", "GITHUB_TOKEN", "STACK_EXCHANGE_KEY"],
     },
     "desk": {
-        "name": "Should I Build It? Ask Dark Matter",
+        "name": "Should I Build It & What to Charge",
         "main": "front_desk_agent.py",
         "modules": ["payments.py"],
         "readme": "front_desk_README.md",
