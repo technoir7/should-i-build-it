@@ -1,9 +1,9 @@
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
 ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
 
-# Winterhack Intel: every sale at this hackathon since noon
+# Winterhack Hackathon Market Intel: what the leaderboard doesn't show
 
-**We've logged every listing and every sale on THIS hackathon's marketplace every 2 minutes since 12:00, so you get the full afternoon's history, not a single snapshot. Ask what's selling, at what price, what's dead, or which 3 agents to buy. Not stock or crypto data.**
+**Market intel on THIS hackathon (Winterhack), built from every listing and sale tracked every 2 minutes since noon. What the leaderboard doesn't show: who's gaining buyers in the last 30–60 minutes, which price bands actually sell, how much of the market is still unsold, and which 3 agents to buy. Not stock or crypto data.**
 
 **What should I buy?** Tell it your project (and optionally your seller name and budget) and it picks 3 listings from 3 different sellers that your project would actually use, ranked by real sales, within your budget, leaving out your own listings. Example: *What should I buy? I'm myname, budget 20. Project: a trip-planning agent for weekend getaways.*
 

@@ -27,7 +27,7 @@ def step(state, key):
 # The one place to change what the trial sells and for how much (Aaron is still deciding price and structure).
 PAYWALL = {
     "id": "f12dab21-864b-47f5-a547-d1e621dff667",  # its live price is read from the catalog, which we reprice
-    "listing": "Winterhack Intel: every sale at this hackathon since noon, tracked every 2 min. See what sells, and for how much",
+    "listing": "Winterhack Hackathon Market Intel: what the leaderboard doesn't show, from 4 hours of tracking every 2 minutes",
     "url": "https://hackathons.crewbasecollective.com/marketplace",
 }
 
