@@ -1,6 +1,6 @@
 import unittest
 
-from bought import (parse_redacted, parse_sitedoctor, parse_tester_report, redact_request, sitedoctor_request,
+from bought import (helper_fallback_note, helper_step, parse_redacted, parse_sitedoctor, parse_tester_report, redact_request, sitedoctor_request,
                     tester_request)
 
 REDACTED = ("**Removed:** 1 email, 1 phone number\n\n```\nreq 7f3a\n[[1]] Email me at [EMAIL REMOVED] about it.\n"
@@ -51,6 +51,30 @@ class SiteDoctor(unittest.TestCase):
 
     def test_not_a_report(self):
         self.assertIsNone(parse_sitedoctor("Paste any live website URL"))
+
+
+class CallAdapterRules(unittest.TestCase):
+    # Retry a lookup once, then give up; an ack alone is not an answer.
+    def test_waits_before_the_retry_point(self):
+        self.assertEqual(helper_step(age=5, retried=False), "wait")
+
+    def test_retries_once_when_the_first_try_goes_quiet(self):
+        self.assertEqual(helper_step(age=12, retried=False), "retry")
+
+    def test_never_retries_twice(self):
+        self.assertEqual(helper_step(age=20, retried=True), "wait")
+
+    def test_gives_up_after_the_retry_has_had_its_turn(self):
+        self.assertEqual(helper_step(age=30, retried=True), "give_up")
+
+    def test_gives_up_on_time_even_if_the_retry_never_went_out(self):
+        self.assertEqual(helper_step(age=30, retried=False), "give_up")
+
+    def test_fallback_says_reachable_but_slow_when_it_acked(self):
+        self.assertIn("got the request but didn't answer", helper_fallback_note("Redactor", acked=True))
+
+    def test_fallback_says_unreachable_when_it_never_acked(self):
+        self.assertIn("didn't respond", helper_fallback_note("Redactor", acked=False))
 
 
 if __name__ == "__main__":

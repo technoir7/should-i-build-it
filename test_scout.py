@@ -1,6 +1,6 @@
 import unittest
 
-from scout import demand_index, relative_highs, relevant, supply_index, tool_complaints, verdict
+from scout import demand_index, relative_highs, relevant, shared_measures, supply_index, tool_complaints, verdict
 
 
 class Verdict(unittest.TestCase):
@@ -64,6 +64,21 @@ class ToolComplaints(unittest.TestCase):
                     {"quote": "I do it by hand", "workaround": "spreadsheets"},
                     {"quote": "no idea", "workaround": "unknown"}]
         self.assertEqual(tool_complaints(findings, ["QuickBooks Online", "Xero"]), 1)
+
+
+class MissingSource(unittest.TestCase):
+    # A source that failed must not count as "nobody built it": compare ideas only on what every one has.
+    def test_keeps_only_measures_every_idea_has(self):
+        got = shared_measures([{"github_repos": 5, "app_ratings": 1}, {"app_ratings": 9}])
+        self.assertEqual(got, ["app_ratings"])
+
+    def test_supply_ignores_measures_left_out(self):
+        full = {"github_repos": 10**6, "agentverse_interactions": 0, "apify_users_30d": 0, "app_ratings": 99}
+        self.assertEqual(supply_index(full, ["app_ratings"]), supply_index({"app_ratings": 99}, ["app_ratings"]))
+
+    def test_no_shared_measure_fails_loudly(self):
+        with self.assertRaises(ValueError):
+            shared_measures([{"github_repos": 5}, {"app_ratings": 9}])
 
 
 if __name__ == "__main__":

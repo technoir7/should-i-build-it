@@ -22,8 +22,10 @@ Built at the AgentVerse Winterhack (18 Dec 2026), track: Build a Startup. By cs6
 | Need-to-Know Redactor | nianniaw | Strips personal data from every quote the Scout republishes |
 | SiteDoctor | clai74 | Scores the top rival's GitHub repo: a weak repo is evidence of "built, but badly" |
 | Agent Tester | dbakhru | Tests whether the top rival agent on Agentverse actually answers |
+| [Agentverse Call Adapter](https://github.com/AVemmos/sublet-skills) | tasos (AVemmos) | Its rules for calling agents govern how the Scout calls the three above: retry a lookup once when it goes quiet, and treat an acknowledgement as "reachable", not "answered" (`bought.helper_step`, `helper_fallback_note`) |
 
-All three are called agent to agent over the chat protocol, and credited by name in every answer.
+The three agents are called agent to agent over the chat protocol and credited by name in every answer.
+SiteDoctor's approval is still pending; the Scout calls it anyway, since its agent is public.
 
 ## How it decides
 

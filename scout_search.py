@@ -15,7 +15,7 @@ import requests
 from gap_search import ASI_URL, cap_per_source, fetch_posts, read_posts, search_terms
 from gaps import parse_extractions, rank, verify
 from pricing import recommend
-from scout import demand_index, relative_highs, relevant, supply_index, tool_complaints, verdict
+from scout import demand_index, relative_highs, relevant, shared_measures, supply_index, tool_complaints, verdict
 
 UA = {"User-Agent": "dark-matter-scout"}
 CATALOG_URL = "https://hackathons.crewbasecollective.com/api/marketplace/catalog?type=&search="
@@ -43,8 +43,17 @@ def adjacent_ideas(topic, asi_key):
     return ideas[:3]
 
 
+def _or_none(future):
+    # One source down (GitHub rate-limits search) shouldn't sink the answer; the caller says what's missing.
+    try:
+        return future.result()
+    except Exception:
+        return None
+
+
 def fetch_supply(topic, github_token=None):
-    """Who already serves this: GitHub repos, Agentverse agents, Apify tools, App Store apps."""
+    """Who already serves this: GitHub repos, Agentverse agents, Apify tools, App Store apps.
+    A source that fails is left out of the measures and named in the returned `failed` list."""
     gh = {"Authorization": f"Bearer {github_token}"} if github_token else None
     q = quote(topic)
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -53,7 +62,10 @@ def fetch_supply(topic, github_token=None):
                                                    json={"search_text": topic, "limit": 10}).json())
         apify = pool.submit(_get, f"https://api.apify.com/v2/store?search={q}&limit=10")
         apps = pool.submit(_get, f"https://itunes.apple.com/search?term={q}&entity=software&limit=5")
-        repos, agents, apify, apps = repos.result(), agents.result(), apify.result(), apps.result()
+        repos, agents, apify, apps = _or_none(repos), _or_none(agents), _or_none(apify), _or_none(apps)
+    failed = [name for name, got in [("GitHub repos", repos), ("Agentverse search", agents),
+                                     ("Apify store", apify), ("App Store", apps)] if got is None]
+    repos, agents, apify, apps = repos or {}, agents or {}, apify or {}, apps or {}
 
     # Store searches match loosely ("removal" finds "background remover"); keep only real matches.
     agents = {"agents": [a for a in agents.get("agents", []) if relevant(a["name"] + " " + (a.get("description") or ""), topic)]}
@@ -80,7 +92,10 @@ def fetch_supply(topic, github_token=None):
                                for i in apify.get("data", {}).get("items", [])),
         "app_ratings": sum(a.get("userRatingCount", 0) or 0 for a in apps.get("results", [])),
     }
-    return measures, tools
+    by_source = {"github_repos": "GitHub repos", "agentverse_interactions": "Agentverse search",
+                 "apify_users_30d": "Apify store", "app_ratings": "App Store"}
+    measures = {m: v for m, v in measures.items() if by_source[m] not in failed}
+    return measures, tools, failed
 
 
 # Enough posts per source for the demand count to separate ideas; the AI reads only the first few.
@@ -89,9 +104,10 @@ DEMAND_POSTS_PER_SOURCE = 20
 
 def _score(topic, github_token, se_key, main):
     posts, failed = fetch_posts(topic, github_token, se_key, forums=main, per_source=DEMAND_POSTS_PER_SOURCE)
-    measures, tools = fetch_supply(topic, github_token)
-    return {"topic": topic, "posts": posts, "failed": failed, "measures": measures, "tools": tools,
-            "demand": demand_index(posts), "supply": supply_index(measures)}
+    measures, tools, supply_failed = fetch_supply(topic, github_token)
+    return {"topic": topic, "posts": posts, "failed": failed + supply_failed, "supply_failed": supply_failed,
+            "measures": measures, "tools": tools,
+            "demand": demand_index(posts)}
 
 
 def scout(text, asi_key, github_token=None, se_key=None, memo=None):
@@ -108,6 +124,9 @@ def scout(text, asi_key, github_token=None, se_key=None, memo=None):
     with ThreadPoolExecutor(max_workers=len(ideas)) as pool:
         scored = list(pool.map(lambda t: _score(t, github_token, se_key, main=(t == topic)), ideas))
 
+    common = shared_measures([s["measures"] for s in scored])
+    for s in scored:
+        s["supply"] = supply_index(s["measures"], common)
     demand_high = relative_highs([s["demand"] for s in scored])
     supply_high = relative_highs([s["supply"] for s in scored])
     main = scored[0]
@@ -124,7 +143,9 @@ def scout(text, asi_key, github_token=None, se_key=None, memo=None):
         "compared": [{"topic": s["topic"], "demand": s["demand"], "supply": round(s["supply"], 2)} for s in scored],
         "measures": main["measures"], "tools": sorted(main["tools"], key=lambda t: t["size"] or 0, reverse=True)[:4],
         "needs": rank(found, datetime.now(timezone.utc), top=3), "verified": len(found),
-        "failed_sources": main["failed"], "price": price,
+        # The main idea's gaps, plus any supply source missing for a neighbour (it narrowed the comparison).
+        "failed_sources": sorted(set(main["failed"]) | {f for s in scored for f in s["supply_failed"]}),
+        "price": price,
         # The biggest rivals of each kind, for the bought agents to check up on.
         "rival_agent": next((t for t in main["tools"] if t["kind"] == "Agentverse agent"), None),
         "rival_repo": next((t for t in main["tools"] if t["kind"] == "GitHub repo"), None),

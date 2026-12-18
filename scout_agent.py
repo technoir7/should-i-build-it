@@ -30,14 +30,13 @@ from uagents_core.contrib.protocols.payment import (
 )
 import requests
 
-from bought import (AGENT_TESTER, REDACTOR, SITEDOCTOR, parse_redacted, parse_sitedoctor, parse_tester_report,
-                    redact_request, sitedoctor_request, tester_request)
+from bought import (AGENT_TESTER, REDACTOR, SITEDOCTOR, helper_fallback_note, helper_step, parse_redacted,
+                    parse_sitedoctor, parse_tester_report, redact_request, sitedoctor_request, tester_request)
 from payments import FRONT_DESK, SCOUT_PRICE_FET, TESTNET_REST, split_ref, tag_ref, to_atestfet, verify_transfer
 from scout_search import scout
 
-# Past this, answer without waiting for the Redactor (and say so) rather than leave the asker hanging.
-REDACT_WAIT_S = 20
-# Storage keys: "pending" (redaction tag -> {to, result, at, follow_ups}),
+# Storage keys: "pending" (redaction tag -> {to, result, at, follow_ups, quotes, retried}),
+# "redactor_ack_at" (when the Redactor last acknowledged anything),
 # "tests" (rival agent address -> waiting askers), "audits" (rival repo -> waiting askers),
 # "paid_wait" (ref -> question a partner hasn't paid for yet), "used_txs" (payments already spent).
 # An asker ("to") is {"user": address, "ref": str|None}: partner agents tag requests with a ref so
@@ -108,8 +107,9 @@ async def finish(ctx, tag, cleaned):
     quotes = cleaned if cleaned and len(cleaned) == len(raw) else raw
     text = format_reply(r, quotes, p["follow_ups"])
     if raw:
+        acked = (ctx.storage.get("redactor_ack_at") or 0) >= p["at"]
         text += ("\n\nQuotes cleaned of personal data by " + credit(REDACTOR) + "." if quotes is cleaned else
-                 "\n\n" + credit(REDACTOR) + " didn't answer in time, so quotes are shown as publicly posted.")
+                 "\n\n" + helper_fallback_note(credit(REDACTOR), acked) + ", so quotes are shown as publicly posted.")
     await say_to(ctx, p["to"], text)
 
 
@@ -197,9 +197,9 @@ async def answer(ctx, to, text):
 
     tag = uuid4().hex[:8]
     pending = load(ctx, "pending")
-    pending[tag] = {"to": to, "result": r, "at": time.time(), "follow_ups": follow_ups}
-    ctx.storage.set("pending", pending)
     quotes = [n["evidence"][0]["quote"] for n in r["needs"]]
+    pending[tag] = {"to": to, "result": r, "at": time.time(), "follow_ups": follow_ups, "quotes": quotes, "retried": False}
+    ctx.storage.set("pending", pending)
     if quotes:
         await say(ctx, REDACTOR["address"], redact_request(tag, quotes))
     else:
@@ -244,14 +244,22 @@ async def on_reject(ctx: Context, sender: str, msg: RejectPayment):
 
 @chat.on_message(ChatAcknowledgement)
 async def on_ack(ctx: Context, sender: str, msg: ChatAcknowledgement):
-    pass
+    if sender == REDACTOR["address"]:
+        ctx.storage.set("redactor_ack_at", time.time())
 
 
-@agent.on_interval(period=15.0)
-async def flush_stale(ctx: Context):
+@agent.on_interval(period=5.0)
+async def chase_redactor(ctx: Context):
     for tag, p in list(load(ctx, "pending").items()):
-        if time.time() - p["at"] > REDACT_WAIT_S:
+        step = helper_step(time.time() - p["at"], p.get("retried", False))
+        if step == "give_up":
             await finish(ctx, tag, None)
+        elif step == "retry":
+            pending = load(ctx, "pending")
+            pending[tag]["retried"] = True
+            ctx.storage.set("pending", pending)
+            ctx.logger.info(f"retrying Redactor for {tag}")
+            await say(ctx, REDACTOR["address"], redact_request(tag, p["quotes"]))
 
 
 agent.include(chat, publish_manifest=True)

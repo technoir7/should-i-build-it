@@ -54,9 +54,17 @@ def relevant(tool_text, topic):
     return len(want & _idea_words(tool_text)) >= min(2, len(want))
 
 
-def supply_index(supply):
+def supply_index(supply, measures=SUPPLY_MEASURES):
     # Logs so one enormous count (GitHub has repos for everything) can't swamp the other measures.
-    return sum(math.log10(1 + supply[m]) for m in SUPPLY_MEASURES) / len(SUPPLY_MEASURES)
+    return sum(math.log10(1 + supply[m]) for m in measures) / len(measures)
+
+
+def shared_measures(supplies):
+    """The supply measures every idea got, so a source that was down for one idea can't make it look unserved."""
+    shared = [m for m in SUPPLY_MEASURES if all(m in s for s in supplies)]
+    if not shared:
+        raise ValueError("no supply source answered for every idea")
+    return shared
 
 
 def _brand(name, topic_words):

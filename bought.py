@@ -53,3 +53,23 @@ def parse_sitedoctor(text):
     if not score or not repo:
         return None
     return {"repo": repo.group(1), "score": int(score.group(1))}
+
+
+# How we call a bought agent, following the rules of the Agentverse Call Adapter we bought from
+# AVemmos (github.com/AVemmos/sublet-skills): a lookup is safe to send twice, so retry once when it
+# goes quiet; an acknowledgement means "reachable", not "answered".
+RETRY_AFTER_S = 10
+GIVE_UP_AFTER_S = 25
+
+
+def helper_step(age, retried):
+    """What to do about a helper call that has had no answer for `age` seconds."""
+    if age >= GIVE_UP_AFTER_S:
+        return "give_up"
+    return "retry" if age >= RETRY_AFTER_S and not retried else "wait"
+
+
+def helper_fallback_note(helper_name, acked):
+    if acked:
+        return f"{helper_name} got the request but didn't answer in time"
+    return f"{helper_name} didn't respond"
