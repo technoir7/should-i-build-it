@@ -1,6 +1,7 @@
 # Dark Matter front desk. Hosted on Agentverse: `agent` is provided by the host.
 # Takes "Should I build X?", hires the Dark Matter Scout for it, and pays the Scout per verdict over
 # the Fetch.ai payment protocol with testnet FET, so the person sees agents hiring and paying agents.
+import time
 from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import uuid4
@@ -22,6 +23,7 @@ from uagents_core.contrib.protocols.payment import (
     payment_protocol_spec,
 )
 
+from ask_throttle import allow
 from payments import DENOM, EXPLORER, SCOUT, split_ref, tag_ref, to_atestfet
 
 # The most the desk will pay per question; a request above this is refused, not paid.
@@ -62,11 +64,16 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
     if len(text) < 8:
         await say(ctx, sender, HELP)
         return
+    ok, recent = allow(ctx.storage.get("recent") or {}, sender, str(ctx.session), time.time())
+    ctx.storage.set("recent", recent)
+    if not ok:
+        ctx.logger.info(f"throttled {sender[:16]} session {str(ctx.session)[:8]}")
+        return
     ref = uuid4().hex[:8]
     asks[ref] = sender
     ctx.storage.set("asks", asks)
     await say(ctx, SCOUT, tag_ref(ref, text))
-    await say(ctx, sender, "Hiring the **Dark Matter Scout** for this and paying it over the Fetch.ai payment "
+    await say(ctx, sender, "Hiring our Scout for this and paying it over the Fetch.ai payment "
                            "protocol. Research takes 10-30 seconds; rival checks follow.")
 
 
