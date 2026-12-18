@@ -36,6 +36,11 @@ class Advise(unittest.TestCase):
         mine = with_id(listing("Meeting notes to tasks", price=40, buyers=0), "mine")
         self.assertIsNone(advise(mine, [mine], NOW, last_nudge_at=None))
 
+    def test_never_nudges_on_a_handful_of_sales(self):
+        few = [with_id(listing(f"f{p}", price=p, buyers=1), f"f{p}") for p in (0, 5, 10)]
+        mine = with_id(listing("Meeting notes to tasks", price=40, buyers=0), "mine")
+        self.assertIsNone(advise(mine, few + [mine], NOW, last_nudge_at=None))
+
     def test_does_not_compare_a_listing_with_itself(self):
         mine = with_id(listing("Meeting notes to tasks", price=5, buyers=2), "mine")
         rec = advise(mine, PRICE_BLIND + [mine], NOW, last_nudge_at=None)

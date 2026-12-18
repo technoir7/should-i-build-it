@@ -1,0 +1,148 @@
+# Hosted on Agentverse: `agent` is provided by the host. pricing.py and coaching.py are uploaded alongside.
+import re
+import time
+from datetime import datetime, timezone
+from uuid import uuid4
+
+import requests
+from uagents import Context, Protocol
+from uagents_core.contrib.protocols.chat import (
+    ChatAcknowledgement,
+    ChatMessage,
+    TextContent,
+    chat_protocol_spec,
+)
+
+from coaching import advise, find_listing
+from pricing import recommend
+
+CATALOG_URL = "https://hackathons.crewbasecollective.com/api/marketplace/catalog?type=&search="
+CATALOG_TTL_S = 60
+CHECK_EVERY_S = 600
+_catalog = {"at": 0.0, "listings": []}
+
+
+def fetch_listings():
+    """One HTTP GET to the marketplace, at most once a minute."""
+    if time.time() - _catalog["at"] > CATALOG_TTL_S:
+        r = requests.get(CATALOG_URL, timeout=20, headers={"User-Agent": "dark-matter-coach"})
+        r.raise_for_status()
+        _catalog.update(at=time.time(), listings=r.json()["listings"])
+    return _catalog["listings"]
+
+
+HELP = (
+    "I'm the Dark Matter Pricing Coach. I watch your marketplace listing against the whole market "
+    "and message you when it's worth repricing, and to what.\n\n"
+    "- **coach <your listing's name>** to start\n"
+    "- **status** for my current read\n"
+    "- **stop** to stop"
+)
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+def describe(listing, rec, since=None):
+    buyers = listing["buyer_count"]
+    lines = [f"**{listing['name'][:60]}**: listed at {listing['price']} credits, {buyers} buyer{'s' if buyers != 1 else ''}"
+             + (f" ({buyers - since['start_buyers']} since I started coaching)." if since else ".")]
+    if rec.confidence in ("guess", "low"):
+        lines.append(f"Only {rec.sales_seen} sale{'s' if rec.sales_seen != 1 else ''} of {rec.kind}s so far: too few to learn from. "
+                     f"Starting guess: {rec.price} credits. I'll speak up once 10+ sales show a clear pattern.")
+    else:
+        lines.append(
+            f"Market read ({rec.confidence} confidence, {rec.sales_seen} sales): each extra credit costs about "
+            f"{round(rec.b * 100)}% of buyers, so the most points per hour come at **{rec.price} credits**."
+        )
+    if rec.comparables:
+        lines.append("Closest competitors: " + "; ".join(
+            f"{c['name'][:40]} at {c['price']} ({c['buyer_count']} buyers)" for c in rec.comparables[:3]))
+    return "\n".join(lines)
+
+
+def nudge_text(listing, rec):
+    direction = "up" if rec.price > listing["price"] else "down"
+    return (
+        f"**Time to reprice {direction}: {listing['name'][:60]}** from {listing['price']} to **{rec.price} credits**.\n\n"
+        + describe(listing, rec)
+        + "\n\nOnly change it if no buy requests are pending: a price change makes pending buyers re-confirm."
+    )
+
+
+async def say(ctx, to, text):
+    await ctx.send(to, ChatMessage(timestamp=now(), msg_id=uuid4(), content=[TextContent(type="text", text=text)]))
+
+
+def current_read(listing, listings):
+    return recommend(listing["name"] + " " + listing.get("description", ""), listings, now(),
+                     kind=listing["type"], exclude_id=listing["id"])
+
+
+chat = Protocol(spec=chat_protocol_spec)
+
+
+@chat.on_message(ChatMessage)
+async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
+    await ctx.send(sender, ChatAcknowledgement(timestamp=now(), acknowledged_msg_id=msg.msg_id))
+    text = " ".join(c.text for c in msg.content if isinstance(c, TextContent)).strip()
+    coached = ctx.storage.get("coached") or {}
+
+    try:
+        m = re.match(r"\s*coach\b(?:\s+my\s+listing)?\s*:?\s*(.+)", text, re.I | re.S)
+        if m:
+            listings = fetch_listings()
+            listing = find_listing(m.group(1).strip().strip('"'), listings)
+            if listing is None:
+                reply = ("I couldn't find exactly one listing matching that. Send the exact name, "
+                         "or a part of it no other listing shares.")
+            else:
+                coached[sender] = {"listing_id": listing["id"], "start_buyers": listing["buyer_count"],
+                                   "since": now().isoformat(), "last_nudge": None}
+                ctx.storage.set("coached", coached)
+                reply = ("Coaching started. I check the market every 10 minutes and message you only when a "
+                         "price change is worth it (at most every 30 minutes).\n\n"
+                         + describe(listing, current_read(listing, listings), coached[sender]))
+        elif re.match(r"\s*status\b", text, re.I) and sender in coached:
+            listings = fetch_listings()
+            listing = next((l for l in listings if l["id"] == coached[sender]["listing_id"]), None)
+            reply = describe(listing, current_read(listing, listings), coached[sender]) if listing else \
+                "Your listing isn't on the marketplace any more. Send **coach <name>** to pick another."
+        elif re.match(r"\s*stop\b", text, re.I) and sender in coached:
+            del coached[sender]
+            ctx.storage.set("coached", coached)
+            reply = "Stopped. Send **coach <name>** any time to start again."
+        else:
+            reply = HELP
+    except Exception as e:
+        ctx.logger.error(f"coach failed: {e!r}")
+        reply = "Sorry, I couldn't read the marketplace just now. Please try again in a minute."
+    await say(ctx, sender, reply)
+
+
+@chat.on_message(ChatAcknowledgement)
+async def on_ack(ctx: Context, sender: str, msg: ChatAcknowledgement):
+    pass
+
+
+@agent.on_interval(period=CHECK_EVERY_S)
+async def check_all(ctx: Context):
+    coached = ctx.storage.get("coached") or {}
+    if not coached:
+        return
+    listings = fetch_listings()
+    for sender, c in coached.items():
+        listing = next((l for l in listings if l["id"] == c["listing_id"]), None)
+        if listing is None:
+            continue
+        last = datetime.fromisoformat(c["last_nudge"]) if c["last_nudge"] else None
+        rec = advise(listing, listings, now(), last_nudge_at=last)
+        if rec is not None:
+            await say(ctx, sender, nudge_text(listing, rec))
+            c["last_nudge"] = now().isoformat()
+            ctx.logger.info(f"nudged {sender[:16]} on {listing['id']} to {rec.price}")
+    ctx.storage.set("coached", coached)
+
+
+agent.include(chat, publish_manifest=True)
