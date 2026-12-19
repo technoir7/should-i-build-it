@@ -64,6 +64,8 @@ class Traction(unittest.TestCase):
 class Slide(unittest.TestCase):
     def test_states_the_numbers_in_plain_lines_with_times_in_pst(self):
         s = slide(traction(HISTORY, "alice", NOW))
+        self.assertIn("1. 6 sales at the Winterhack marketplace (3 paid).", s)
+        self.assertNotIn("builders", s)  # the catalog counts sales, not distinct buyers
         for bit in ("6 sales", "3 paid", "Rank 3 of 4", "12:30 PM", "3:00", "Alice Pricer", "28 credits"):
             self.assertIn(bit, s)
 

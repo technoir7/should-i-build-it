@@ -97,7 +97,7 @@ def slide(t):
                      f"across the room, {t['room_median_paid']}")
     lines += [
         "", "**Paste onto your slide:**",
-        f"1. {t['sales']} builders bought from us at the Winterhack marketplace ({t['paid']} paid).",
+        f"1. {t['sales']} sales at the Winterhack marketplace ({t['paid']} paid).",  # sales, not people: one buyer can take several
         f"2. Rank {t['rank']} of {t['sellers']} sellers by points.",
         f"3. {t['credits']} credits earned; first sale {_first(t)}.",
         "", "_Source: every listing and sale on the Winterhack marketplace, logged every 2 minutes since noon._",
