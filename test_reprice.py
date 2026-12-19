@@ -1,7 +1,7 @@
 import unittest
 from datetime import timedelta
 
-from reprice import FLOOR, MIN_STEP, decide, last_changes, mark_applied
+from reprice import FLOOR, MIN_STEP, decide, last_changes, mark_applied, recent_paid_median
 from pricing import recommend
 from test_pricing import NOW, listing
 
@@ -91,13 +91,44 @@ class OwnRecord(unittest.TestCase):
         self.assertEqual(d["action"], "hold")
 
 
+class RoomTurns(unittest.TestCase):
+    # The model learns from every sale since noon, so it lags when wallets run dry and the room's prices fall.
+    def last(self, minutes, buyers, old, new):
+        return {"ts": (NOW - timedelta(minutes=minutes)).isoformat(), "sales_seen": 0, "buyers": buyers, "old": old, "new": new}
+
+    def test_a_raise_that_gets_no_sale_in_20_minutes_goes_back(self):
+        d = decide(ours(13, buyers=3), MARKET + [ours(13, buyers=3)], NOW, pending=False, last=self.last(22, 3, 10, 13))
+        self.assertEqual((d["action"], d["new"]), ("change", 10))
+        self.assertIn("back to 10", d["reason"])
+
+    def test_a_raise_that_sold_stays(self):
+        d = decide(ours(13, buyers=4), MARKET + [ours(13, buyers=4)], NOW, pending=False, last=self.last(22, 3, 10, 13))
+        self.assertNotIn("back to", d["reason"])
+
+    def test_never_raises_above_the_rooms_recent_paid_median(self):
+        # Sold at 4, model says 8, a 30% step says 6, but buyers in the last hour paid a median of 5.
+        d = decide(ours(4, buyers=3), MARKET + [ours(4, buyers=3)], NOW, pending=False,
+                   last=self.last(25, 2, 4, 4), recent_median=5)
+        self.assertEqual(d["action"], "hold")
+        self.assertIn("median", d["reason"])
+
+    def test_recent_median_counts_paid_sales_in_the_window_at_their_price(self):
+        t = lambda m: (NOW - timedelta(minutes=m)).isoformat()
+        history = {"listings": {
+            "a": {"series": [[t(120), 0, 10], [t(90), 5, 10], [t(30), 6, 5], [t(10), 8, 5]]},  # 3 recent sales at 5
+            "b": {"series": [[t(120), 0, 0], [t(20), 9, 0]]},                                   # free: ignored
+            "c": {"series": [[t(120), 0, 20], [t(50), 1, 20]]}}}                                # 1 recent sale at 20
+        self.assertEqual(recent_paid_median(history, NOW, timedelta(minutes=60)), 5)
+        self.assertIsNone(recent_paid_median({"listings": {}}, NOW, timedelta(minutes=60)))
+
+
 class Applied(unittest.TestCase):
     def test_only_the_latest_rounds_changes_for_named_listings_count(self):
         lines = [{"ts": "1", "listing_id": "a", "action": "change", "sales_seen": 5, "applied": False},
                  {"ts": "2", "listing_id": "a", "action": "change", "sales_seen": 9, "applied": False},
                  {"ts": "2", "listing_id": "b", "action": "change", "sales_seen": 9, "applied": False},
                  {"ts": "2", "listing_id": "c", "action": "hold", "sales_seen": 9, "applied": False}]
-        self.assertEqual(last_changes(mark_applied(lines, {"a", "c"})), {"a": {"ts": "2", "sales_seen": 9, "buyers": None}})
+        self.assertEqual(last_changes(mark_applied(lines, {"a", "c"})), {"a": {"ts": "2", "sales_seen": 9, "buyers": None, "old": None, "new": None}})
 
 
 if __name__ == "__main__":
