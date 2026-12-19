@@ -101,6 +101,11 @@ class RoomTurns(unittest.TestCase):
         self.assertEqual((d["action"], d["new"]), ("change", 10))
         self.assertIn("back to 10", d["reason"])
 
+    def test_a_launch_price_that_never_sold_is_not_a_raise_to_undo(self):
+        # Set by hand from 5 to 10 before any sale: there is no "price where it sold" to go back to.
+        d = decide(ours(10, buyers=0), MARKET + [ours(10, buyers=0)], NOW, pending=False, last=self.last(27, 0, 5, 10))
+        self.assertNotIn("back to", d["reason"])
+
     def test_a_raise_that_sold_stays(self):
         d = decide(ours(13, buyers=4), MARKET + [ours(13, buyers=4)], NOW, pending=False, last=self.last(22, 3, 10, 13))
         self.assertNotIn("back to", d["reason"])

@@ -47,7 +47,8 @@ def decide(mine, listings, now, pending, last, recent_median=None):
     sold_here = buyers if last is None else (None if last.get("buyers") is None else buyers - last["buyers"])
     if sold_here == 0 and last:
         age = now - datetime.fromisoformat(last["ts"])
-        if (last.get("new") or 0) > (last.get("old") or 0) and last["new"] == old:
+        # Only a raise earned by a sale has a price "where it sold" to return to.
+        if (last.get("new") or 0) > (last.get("old") or 0) and last["new"] == old and (last.get("buyers") or 0) > 0:
             return {**d, "new": last["old"], "action": "change",
                     "reason": f"raise to {old} got no sale in {int(age.total_seconds() // 60)} min; back to {last['old']}, where it sold"}
         if age >= DRIFT_AFTER and old - MIN_STEP >= FLOOR:
