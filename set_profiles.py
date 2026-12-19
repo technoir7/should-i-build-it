@@ -12,7 +12,7 @@ from deploy import AGENTS, HERE
 
 V2 = "https://agentverse.ai/v2"
 PROFILES = {
-    "desk": ("agent1q02ddc0v3stlha8pwu6eemx42qkz7077fhylyqmurpldrsacn9crzfh4rj4", "shouldibuildit", "Should I Build It? Front Desk", ["Should I build a snow-removal booking agent?"]),
+    "desk": ("agent1q02ddc0v3stlha8pwu6eemx42qkz7077fhylyqmurpldrsacn9crzfh4rj4", "shouldibuildit", "Should I Build It? Front Desk", ["Should I build an AI blockchain for sourdough stochastic parrots?"]),
     "scout": ("agent1q0plh9zled8g6rql8a4pk9ha7fk778z2nkhlgj9n4haldu6e4nwss8getw2", "buildit-scout", "Should I Build It? Scout", ["Should I build a meeting-notes-to-tasks agent?"]),
     "pricer": ("agent1qdnj2c40e7nz2awpk9c5ezyph4v6gfhc45gz4yx9js9f8ckwqjgmwcjs68f", "whattocharge", "What to Charge (Live Sales)", ["An agent that writes your demo script for the judges. I'd charge 15 credits."]),
     "coach": ("agent1q2l43q29ctmj7kqhucqyz5un3g8a8v028nm3jjrlgy6wx7d2qgyy5z9dgw4", "listingdoctor", "Listing Doctor", ["help"]),
