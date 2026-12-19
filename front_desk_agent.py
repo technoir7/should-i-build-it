@@ -25,6 +25,7 @@ from uagents_core.contrib.protocols.payment import (
 
 from ask_throttle import allow
 from payments import DENOM, EXPLORER, SCOUT, split_ref, tag_ref, to_atestfet
+from relay import outgoing
 
 # The most the desk will pay per question; a request above this is refused, not paid.
 MAX_PER_QUESTION_FET = Decimal("0.05")
@@ -47,6 +48,15 @@ def load(ctx, key):
     return ctx.storage.get(key) or {}
 
 
+async def tell(ctx, ref, body):
+    """Send the asker of `ref` the next part of their report (see relay.outgoing)."""
+    to = load(ctx, "asks")[ref]
+    sent = load(ctx, "sent")
+    sent[ref], text = outgoing(sent.get(ref, []), body, to)
+    ctx.storage.set("sent", sent)
+    await say(ctx, to, text)
+
+
 chat = Protocol(spec=chat_protocol_spec)
 
 
@@ -59,7 +69,7 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
     if sender == SCOUT:
         ref, body = split_ref(text)
         if ref in asks:
-            await say(ctx, asks[ref], body)
+            await tell(ctx, ref, body)
         return
     if len(text) < 8:
         await say(ctx, sender, HELP)
@@ -73,8 +83,8 @@ async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
     asks[ref] = sender
     ctx.storage.set("asks", asks)
     await say(ctx, SCOUT, tag_ref(ref, text))
-    await say(ctx, sender, "Hiring our Scout for this and paying it over the Fetch.ai payment "
-                           "protocol. Research takes 10-30 seconds; rival checks follow.")
+    await tell(ctx, ref, "Hiring our Scout for this and paying it over the Fetch.ai payment "
+                         "protocol. Research takes 10-30 seconds; rival checks follow.")
 
 
 @chat.on_message(ChatAcknowledgement)
@@ -110,8 +120,8 @@ async def on_complete(ctx: Context, sender: str, msg: CompletePayment):
     ref = next((r for r, v in receipts.items() if v["tx"] == msg.transaction_id), None)
     asks = load(ctx, "asks")
     if ref in asks:
-        await say(ctx, asks[ref], f"**Paid** the Scout {receipts[ref]['amount']} testnet FET; it checked the payment "
-                                  f"on-chain and accepted. Receipt: {EXPLORER}{msg.transaction_id}")
+        await tell(ctx, ref, f"**Paid** the Scout {receipts[ref]['amount']} testnet FET; it checked the payment "
+                             f"on-chain and accepted. Receipt: {EXPLORER}{msg.transaction_id}")
 
 
 @pay.on_message(CancelPayment)
@@ -121,7 +131,7 @@ async def on_cancel(ctx: Context, sender: str, msg: CancelPayment):
     ref = next((r for r, v in receipts.items() if v["tx"] == msg.transaction_id), None)
     asks = load(ctx, "asks")
     if ref in asks:
-        await say(ctx, asks[ref], f"The Scout couldn't verify my payment ({msg.reason}). Please ask again.")
+        await tell(ctx, ref, f"The Scout couldn't verify my payment ({msg.reason}). Please ask again.")
 
 
 agent.include(chat, publish_manifest=True)

@@ -49,7 +49,7 @@ AGENTS = {
     "desk": {
         "name": "Should I Build It & What to Charge",
         "main": "front_desk_agent.py",
-        "modules": ["payments.py", "ask_throttle.py"],
+        "modules": ["payments.py", "ask_throttle.py", "relay.py"],
         "readme": "front_desk_README.md",
         "short": "Should I build it? It hires our Scout to research your idea and pays it over the Fetch.ai payment protocol.",
     },
