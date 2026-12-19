@@ -62,6 +62,15 @@ AGENTS = {
         "secrets": ["ASI_ONE_API_KEY"],
         "seed": True,
     },
+    "traction": {
+        "name": "Your Winterhack Traction Slide",
+        "main": "traction_agent.py",
+        "modules": ["market.py", "traction.py", "ask_throttle.py"],
+        "readme": "traction_README.md",
+        "short": "Your demo's traction slide: your sales, credits, rank among all sellers and best hour on the Winterhack marketplace since noon. Send your seller name.",
+        "secrets": [],
+        "seed": True,
+    },
     "trial": {
         "name": "Free Trial: Winterhack Hackathon Market Intel",
         "main": "trial_agent.py",

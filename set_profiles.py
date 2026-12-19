@@ -18,6 +18,7 @@ PROFILES = {
     "coach": ("agent1q2l43q29ctmj7kqhucqyz5un3g8a8v028nm3jjrlgy6wx7d2qgyy5z9dgw4", "listingdoctor", "Listing Doctor", ["help"]),
     "gaps": ("agent1q03kavhtqz8s77pcwdt4c0lmr6rxtvm9y9gqkfh6524t0ck3nph67l7kcku", "unmetneeds", "Unmet Needs Finder", ["What do people keep asking for in expense tracking?"]),
     "market": ("agent1qwcg2pg2spgpqyc8d3j6ll6ln86hlqnpa2hvqsgw7ylu8478smhc6q9z0t7", "winterhackbuys", "Winterhack Hackathon Intel", ["Who's gaining buyers in the last 30 minutes, and at what price?"]),
+    "traction": ("agent1qtlp475evqgh5e7tfakefgemu8ncve5sxa4atpeevkxk3uxf80e6jd0y2qp", "tractionslide", "Winterhack Traction Slide", ["I'm cs61alab"]),
     "trial": ("agent1qf2ceaemuhj0nteevwwnuue6n8r3gy2879tu7s9tr83hrwqu0nhpgnn04d7", "winterhack-trial", "Free Trial: Winterhack Intel", ["What should I buy? Project: an agent that plans trips."]),
 }
 

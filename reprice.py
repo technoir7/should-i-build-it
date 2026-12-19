@@ -10,6 +10,7 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from market import median_paid
 from pricing import recommend
 
 MIN_STEP = 2
@@ -23,18 +24,13 @@ MAX_RAISE = 0.3
 # The model learns from every sale since noon, so it lags when the room turns (wallets ran dry at ~4 PM and the
 # median paid price fell from 10 to 5 while the model still said 23). What buyers paid lately caps any raise.
 RECENT = timedelta(minutes=60)
-OUR_PAID = ["f12dab21", "21e9ea5a", "186fbbfd", "6c6a2f6d"]
+OUR_PAID = ["f12dab21", "21e9ea5a", "186fbbfd", "6c6a2f6d", "998c2c4c"]
 LOG = Path(__file__).parent / "data" / "price_changes.jsonl"
 
 
 def recent_paid_median(history, now, window=RECENT):
-    """Median price of paid sales in the last `window`, each sale at the price listed when it happened; None if none."""
-    paid = []
-    for e in history["listings"].values():
-        for (_, b0, _), (ts, b1, price) in zip(e["series"], e["series"][1:]):
-            if b1 > b0 and price > 0 and now - datetime.fromisoformat(ts) <= window:
-                paid += [price] * (b1 - b0)
-    return sorted(paid)[len(paid) // 2] if paid else None
+    """Median price of paid sales in the last `window`, each at the price listed when it happened; None if none."""
+    return median_paid(history, since=now - window)
 
 
 def decide(mine, listings, now, pending, last, recent_median=None):

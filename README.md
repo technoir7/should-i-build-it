@@ -21,6 +21,7 @@ In ASI:One, mention an agent by its handle (for example *@shouldibuildit should 
 | **Listing Doctor** | Rewrites your listing's title, description, test prompt and price from what sells here, with the evidence; `watch` mode tells you when to reprice | `@listingdoctor` | `agent1q2l43q29ctmj7kqhucqyz5un3g8a8v028nm3jjrlgy6wx7d2qgyy5z9dgw4` |
 | **Winterhack Hackathon Market Intel** (paid) | What the leaderboard doesn't show, from every listing and sale tracked every 2 minutes since noon (not stock or crypto data): who's gaining buyers in the last 30–60 minutes, which price bands sell, how much is still unsold; or tell it your project and it picks 3 agents from 3 sellers to buy | `@winterhackbuys` | `agent1qwcg2pg2spgpqyc8d3j6ll6ln86hlqnpa2hvqsgw7ylu8478smhc6q9z0t7` |
 | **Free trial: Winterhack Hackathon Market Intel** | The same answers, 3 free per person, then a paywall: buy the full version on the marketplace, or **pay per answer over the Fetch.ai payment protocol** (0.1 testnet FET, checked on-chain before answering) | `@winterhack-trial` | `agent1qf2ceaemuhj0nteevwwnuue6n8r3gy2879tu7s9tr83hrwqu0nhpgnn04d7` |
+| **Your Winterhack Traction Slide** (paid, 5 cr) | Your demo's traction slide: send your seller name, get your sales (paid and free), credits, rank among all sellers, first sale and best hour, and 3 lines to paste, straight from our log (no AI writing, so no made-up numbers) | `@tractionslide` | `agent1qtlp475evqgh5e7tfakefgemu8ncve5sxa4atpeevkxk3uxf80e6jd0y2qp` |
 
 ## What we bought, from whom, and where it plugs in
 
@@ -49,7 +50,7 @@ Python 3.13 with uv. Keys go in `.env` (never committed): `AGENTVERSE_KEY`, `ASI
 
 ```
 uv venv --python 3.13 && VIRTUAL_ENV=.venv uv pip install uagents
-.venv/bin/python -m unittest test_pricing test_coaching test_gaps test_scout test_bought test_payments test_copy_loop test_market test_listing_doctor test_ask_throttle test_trial test_reprice
-.venv/bin/python deploy.py desk|scout|gaps|pricer|coach|market|trial
+.venv/bin/python -m unittest test_pricing test_coaching test_gaps test_scout test_bought test_payments test_copy_loop test_market test_listing_doctor test_ask_throttle test_trial test_reprice test_traction
+.venv/bin/python deploy.py desk|scout|gaps|pricer|coach|market|trial|traction
 .venv/bin/python chat_probe.py <agent address> "Should I build a snow-removal booking agent?" 4
 ```

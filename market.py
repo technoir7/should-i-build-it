@@ -37,6 +37,23 @@ def _buyers_at(entry, t):
     return before[-1][1] if before else 0
 
 
+def sale_events(entry):
+    """(ISO time, buyers gained, price then) for each rise in a listing's buyers, counting any it had when first seen."""
+    s = entry["series"]
+    if s and s[0][1] > 0:
+        yield s[0][0], s[0][1], s[0][2]
+    for (_, b0, _), (ts, b1, price) in zip(s, s[1:]):
+        if b1 > b0:
+            yield ts, b1 - b0, price
+
+
+def median_paid(history, since=None):
+    """Median price of paid sales (optionally only those after `since`), each at the price listed then; None if none."""
+    paid = [p for e in history["listings"].values() for ts, n, p in sale_events(e)
+            if p > 0 and (since is None or _t(ts) > since) for _ in range(n)]
+    return sorted(paid)[len(paid) // 2] if paid else None
+
+
 def sales_between(history, t0, t1):
     """Buyers each listing gained in (t0, t1]; listings with none are left out."""
     gained = {}
